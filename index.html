@@ -103,7 +103,7 @@ import {FilesetResolver, PoseLandmarker} from 'https://cdn.jsdelivr.net/npm/@med
 const WASM  = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 
-const VERSION = '0.4.0';
+const VERSION = '0.4.1';
 const $ = id => document.getElementById(id);
 const store = (k, val) => { try { if (val === undefined) return localStorage[k]; localStorage[k] = val; } catch {} };
 $('ver').textContent = 'v' + VERSION;
@@ -447,7 +447,7 @@ function gestures(U, Un, F, P2, now) {
   if (snapAt) return;
   let hit = null;
   // Chỉ nhận lệnh khi đứng thẳng, hai chân duỗi, bàn chân gần nhau → không trùng tư thế của hầu hết bài tập
-  const legsNeutral = [...'lr'].every(sd => ang3(U[sd + 'hip'], U[sd + 'kn'], U[sd + 'an']) > 155) && len(sub(U.lan, U.ran)) < 2.5 * len(sub(U.lhip, U.rhip));
+  const legsNeutral = [...'lr'].every(sd => ang3(U[sd + 'hip'], U[sd + 'kn'], U[sd + 'an']) > 145) && len(sub(U.lan, U.ran)) < 2.5 * len(sub(U.lhip, U.rhip));
   if (angV(F.up, UP) < 40 && legsNeutral) {
     const up = {}, low = {}, lr = unit(sub(U.lhip, U.rhip));
     for (const s of 'lr') { up[s] = U[s + 'wr'][1] < U.nose[1] - .05; low[s] = U[s + 'wr'][1] > U[s + 'sh'][1]; }

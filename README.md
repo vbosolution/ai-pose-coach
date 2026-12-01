@@ -4,7 +4,7 @@ So sánh tư thế tập luyện của bạn với **tư thế mẫu** theo th�
 
 - **Dùng ngay:** https://vbosolution.github.io/ai-pose-coach/
 - Chạy hoàn toàn trên trình duyệt (MediaPipe Pose). Hình ảnh camera **không gửi lên máy chủ nào**.
-- Phiên bản hiện ở góc phải màn hình (ví dụ `v0.4.0`).
+- Phiên bản hiện ở góc phải màn hình (ví dụ `v0.4.1`).
 
 ---
 
@@ -272,7 +272,7 @@ Có bước duyệt để thư viện chung chỉ chứa mẫu đúng kỹ thu�
 
 ## 16. Dành cho tester: báo lỗi
 Khi báo lỗi, vui lòng gửi kèm:
-1. **Số phiên bản** (góc phải màn hình, ví dụ `v0.4.0`).
+1. **Số phiên bản** (góc phải màn hình, ví dụ `v0.4.1`).
 2. **Thiết bị và trình duyệt** (ví dụ: iPhone 13 / Safari, Samsung A54 / Chrome).
 3. **Mẫu đang dùng**, **góc đặt máy** (nghiêng/chính diện), và mô tả bạn đã làm gì, app phản hồi thế nào.
 4. **Ảnh chụp màn hình hoặc quay màn hình** nếu có thể.
