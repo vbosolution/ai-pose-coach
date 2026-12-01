@@ -24,7 +24,8 @@ h1,h2,h3{line-height:1.25;margin:0}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:-.01em}
 .brand svg{width:30px;height:30px;color:var(--brand)}
 #ver{color:var(--muted);font-size:13px}
-.top .ghost{margin-left:auto}
+.top .ghost{margin-left:auto;white-space:nowrap}
+.brand{white-space:nowrap}
 
 /* ---------- Bố cục ---------- */
 .app{max-width:1200px;margin:auto;padding:0 20px 24px;display:grid;gap:20px}
@@ -79,8 +80,8 @@ button:hover,.btn:hover{border-color:var(--brand)}
 .kcal input{width:4.2em;min-height:34px;padding:2px 6px;border:1px solid var(--line);border-radius:6px;text-align:right}
 .metrics{display:grid;gap:14px}
 .metrics .empty{margin:0;color:var(--muted)}
-.m-head{display:flex;justify-content:space-between;gap:12px;font-weight:600}
-.m-tip{text-align:right;font-weight:600}
+.m-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;font-weight:600}
+.m-tip{margin-left:auto;text-align:right;font-weight:600}
 .m.ok .m-tip{color:var(--ok)}.m.mid .m-tip{color:#9A6F00}.m.bad .m-tip{color:var(--bad)}
 .bar{position:relative;height:12px;margin:6px 0 4px;border-radius:6px;
   background:linear-gradient(90deg,#F6D5D5 0 16.67%,#F7E8BE 16.67% 33.33%,#CDEBD9 33.33% 66.67%,#F7E8BE 66.67% 83.33%,#F6D5D5 83.33%)}
@@ -107,9 +108,10 @@ button:hover,.btn:hover{border-color:var(--brand)}
 .steps b{display:block;font-size:17px}
 .steps span{color:var(--muted)}
 .gestures{list-style:none;padding:0;margin:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
-.gestures li{display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:center;padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+.gestures li{display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:center;padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
 .gestures li.stop{border-color:var(--bad);box-shadow:inset 4px 0 0 var(--bad)}
-.gestures svg{width:52px;height:72px;color:var(--ink)}
+.gestures svg{width:64px;height:88px;color:var(--ink)}
+.gestures svg .arm{stroke-width:3.4}
 .gestures svg .arm{stroke:var(--brand)}
 .gestures li.stop svg .arm{stroke:var(--bad)}
 .gestures b{display:block}
@@ -129,6 +131,14 @@ button:hover,.btn:hover{border-color:var(--brand)}
 #pinfo td{padding:4px 12px 4px 0;border-bottom:1px solid var(--line)}
 #pinfo .mid{color:#9A6F00;font-weight:600}
 footer{max-width:1200px;margin:auto;padding:0 20px 32px;color:var(--muted);font-size:13px}
+@media (max-width:560px){
+  .top{padding:10px 14px}.brand{font-size:17px}.brand svg{width:26px;height:26px}
+  .app,.guide{padding-left:14px;padding-right:14px}
+  .controls{display:grid;grid-template-columns:1fr 1fr}.controls .primary{grid-column:1/-1;min-height:52px;font-size:18px}
+  .controls>*{justify-content:center;text-align:center}
+  #msg{font-size:16px;padding:8px 10px}.hud-score{font-size:24px}
+  .panel{padding:14px}.score{font-size:48px}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -157,8 +167,8 @@ footer{max-width:1200px;margin:auto;padding:0 20px 32px;color:var(--muted);font-
     </div>
     <div class="controls">
       <button id="cam" class="primary">Bật camera</button>
-      <button id="flip">Đổi camera trước/sau</button>
-      <label class="btn">Mở video quay sẵn<input type="file" id="file" accept="video/*"></label>
+      <button id="flip">Đổi camera</button>
+      <label class="btn">Mở video<input type="file" id="file" accept="video/*"></label>
       <button id="voice" aria-pressed="true"></button>
     </div>
   </section>
@@ -340,6 +350,7 @@ function evaluate(A, P2, T, TA) {
 }
 const sideTxt = (k, spoken) => k.endsWith('.l') ? (spoken ? ', bên trái' : ' (trái)') : k.endsWith('.r') ? (spoken ? ', bên phải' : ' (phải)') : '';
 const label = k => DEF[R[k].b].n + sideTxt(k);
+const tipText = k => { const m = R[k], up = m.b === 'body' && !m.flat; return m.d < 0 ? DEF[m.b][up ? 'loUp' : 'lo'] : DEF[m.b][up ? 'hiUp' : 'hi']; };
 const tipOf = (k, spoken) => { const m = R[k]; if (m.st === 'ok') return '✓';
   const up = m.b === 'body' && !m.flat;
   return (m.d < 0 ? DEF[m.b][up ? 'loUp' : 'lo'] : DEF[m.b][up ? 'hiUp' : 'hi']) + sideTxt(k, spoken) + (spoken ? '' : ` (${Math.round(Math.abs(m.d))}°)`); };
@@ -690,12 +701,13 @@ function ui(now) {
   $('total').textContent = total.toFixed(0);
   $('holdbar').style.width = (total ? Math.min(100, good / total * 100) : 0) + '%';
   $('kcal').textContent = (T.met * 3.5 * (+$('kg').value || 60) / 200 * good / 60).toFixed(1).replace('.', ',');
-  const sc = R ? Math.round(R.score) : null, st = sc == null ? '' : sc >= 75 ? 'ok' : sc >= 50 ? 'mid' : 'bad';
+  const sc = R ? Math.round(R.score) : null, anyBad = R && R.list.some(k => R[k].st === 'bad');
+  const st = sc == null ? '' : sc >= 75 && !anyBad ? 'ok' : sc >= 50 ? 'mid' : 'bad';
   for (const id of ['score', 'hudScore']) { $(id).textContent = sc ?? '--'; $(id).dataset.st = st; }
   if (!R) { $('tb').innerHTML = '<p class="empty">Vào tư thế để xem từng chỉ số. Chấm tròn nằm trong vùng xanh là đạt.</p>'; return; }
   // Thanh độ lệch: giữa = góc mẫu; vùng xanh = ± dung sai, vàng = ± 2 lần, đỏ = xa hơn (thang ± 3 lần dung sai)
   $('tb').innerHTML = R.list.map(k => { const m = R[k], pos = 50 + Math.max(-1, Math.min(1, m.d / (3 * m.tol))) * 50, d = Math.round(m.d);
-    return `<div class="m ${m.st}"><div class="m-head"><span>${label(k)}</span><span class="m-tip">${m.st === 'ok' ? 'Đạt' : esc(tipOf(k))}</span></div>` +
+    return `<div class="m ${m.st}"><div class="m-head"><span>${label(k)}</span><span class="m-tip">${m.st === 'ok' ? 'Đạt' : esc(tipText(k))}</span></div>` +
       `<div class="bar"><b style="left:${pos.toFixed(1)}%"></b></div>` +
       `<div class="m-nums">Mẫu ${Math.round(m.tgt)}° ±${m.tol}°, bạn ${Math.round(m.val)}° (lệch ${d > 0 ? '+' : ''}${d}°)</div></div>`;
   }).join('');
