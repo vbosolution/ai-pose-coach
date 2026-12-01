@@ -14,7 +14,7 @@ So sánh tư thế tập luyện của bạn với **tư thế mẫu** theo th�
 3. [Nguồn hình: camera hoặc video](#3-nguồn-hình-camera-hoặc-video)
 4. [Chọn mẫu](#4-chọn-mẫu)
 5. [Đọc màn hình tập](#5-đọc-màn-hình-tập)
-6. [Bảng chỉ số](#6-bảng-chỉ-số)
+6. [Khu vực đo](#6-khu-vực-đo)
 7. [Điểm, thời gian giữ đúng và calo](#7-điểm-thời-gian-giữ-đúng-và-calo)
 8. [Điều khiển từ xa bằng tư thế tay](#8-điều-khiển-từ-xa-bằng-tư-thế-tay)
 9. [Giọng nói và màn hình luôn sáng](#9-giọng-nói-và-màn-hình-luôn-sáng)
@@ -37,7 +37,7 @@ So sánh tư thế tập luyện của bạn với **tư thế mẫu** theo th�
 
 > Lần đầu mở app cần tải mô hình (khoảng vài MB). Thông báo "Đang tải mô hình…" sẽ hiện trong vài giây.
 
-Bấm nút **? Hướng dẫn** trong app bất cứ lúc nào để xem tóm tắt các bước. Bản tóm tắt cũng tự hiện ở lần đầu bạn mở app.
+Phần **Cách dùng** nằm ngay dưới khu vực tập, có 4 bước và hình minh họa 5 lệnh tay. Bấm nút **Cách dùng** ở góc trên để nhảy tới.
 
 ## 2. Đặt camera đúng cách
 App đo góc khớp trong **không gian 3D**, nên bạn có thể quay **chính diện, nghiêng hoặc chéo góc**. Tuy vậy, góc đặt máy vẫn ảnh hưởng tới độ chính xác:
@@ -54,7 +54,7 @@ Khớp nào bị che (ví dụ tay phía xa khi quay nghiêng) sẽ được v�
 
 ## 3. Nguồn hình: camera hoặc video
 - **Bật camera:** mặc định dùng camera trước, hình được **lật như gương** để bạn dễ tự chỉnh.
-- **🔄 Đổi camera:** chuyển giữa camera trước và camera sau. Camera sau thường nét hơn và nhìn rộng hơn, hợp khi bạn đứng xa và nghe gợi ý bằng giọng nói. Hình từ camera sau không lật gương.
+- **Đổi camera:** chuyển giữa camera trước và camera sau. Camera sau thường nét hơn và nhìn rộng hơn, hợp khi bạn đứng xa và nghe gợi ý bằng giọng nói. Hình từ camera sau không lật gương.
 - **Mở video:** chọn một video quay sẵn từ máy. Video tự lặp lại và không lật gương. Cách này tiện để thử, so sánh trước/sau, hoặc để huấn luyện viên chấm bài của học viên.
 
 Mỗi lần đổi nguồn hình, điểm và thời gian được đặt lại từ đầu.
@@ -108,12 +108,13 @@ Trên hình camera có hai lớp:
 
 **Dòng chữ lớn trên hình** hiện lệnh tay đang được nhận, kèm thanh tiến trình, và lúc đếm ngược khi chụp mẫu.
 
-## 6. Bảng chỉ số
-Mỗi dòng là một góc được chấm, gồm 4 cột:
-- **Chỉ số:** tên góc, kèm **(trái)/(phải)** với các khớp có hai bên.
-- **Mẫu:** góc chuẩn ± dung sai.
-- **Bạn:** góc hiện tại của bạn (tô màu theo mức lệch).
-- **Gợi ý:** ✓ nếu đạt, hoặc cách sửa kèm số độ lệch.
+## 6. Khu vực đo
+**Trên hình camera** (đọc được khi đứng xa): điểm tư thế ở góc trái, số giây giữ đúng ở góc phải, và lỗi cần sửa nhất ở dải chữ lớn phía dưới.
+
+**Bảng bên cạnh** (hoặc bên dưới trên điện thoại):
+- **Điểm tư thế** cỡ lớn: xanh khi từ 75 điểm và không có chỉ số đỏ, vàng khi 50–74 hoặc còn chỉ số đỏ, đỏ khi dưới 50.
+- **Thanh giữ đúng**: phần trăm thời gian giữ đúng trên tổng thời gian ở trong tư thế, kèm calo ước tính.
+- **Mỗi chỉ số là một thanh độ lệch.** Vạch giữa thanh là góc mẫu. Vùng xanh ở giữa là trong dung sai, hai bên là vàng (lệch tới 2 lần dung sai) rồi đỏ. Chấm tròn cho biết bạn đang ở đâu: lệch sang trái là góc nhỏ hơn mẫu, sang phải là lớn hơn. Bên phải tên chỉ số là cách sửa (hoặc "Đạt"); dòng nhỏ bên dưới ghi góc mẫu, góc của bạn và số độ lệch.
 
 App đo 8 loại chỉ số trong 3D. Mỗi mẫu chỉ chấm những chỉ số có trọng số lớn hơn 0:
 
@@ -161,7 +162,7 @@ Khi điện thoại đặt xa, bạn ra lệnh bằng cách **đứng thẳng** 
 - App dùng tư thế cả cánh tay (cổ tay so với đầu và vai) chứ không dùng cử chỉ ngón tay, vì đứng xa 2–3 m thì bàn tay trong khung hình quá nhỏ để nhận dạng chính xác.
 
 ## 9. Giọng nói và màn hình luôn sáng
-- **🔊 Giọng nói: Bật/Tắt:** khi bật, app đọc lỗi nặng nhất (ví dụ "Gối gập quá, duỗi bớt, bên trái") khoảng 4–8 giây một lần, và khen "Tốt lắm, giữ nguyên" khi bạn làm đúng. App cũng đọc thông báo khi nhận lệnh tay. Lựa chọn bật/tắt được ghi nhớ cho lần sau.
+- **🔊 Giọng nói (bật/tắt):** khi bật, app đọc lỗi nặng nhất (ví dụ "Gối gập quá, duỗi bớt, bên trái") khoảng 4–8 giây một lần, và khen "Tốt lắm, giữ nguyên" khi bạn làm đúng. App cũng đọc thông báo khi nhận lệnh tay. Lựa chọn bật/tắt được ghi nhớ cho lần sau.
   - Cần giọng đọc tiếng Việt có sẵn trên máy. Android (Google) và iOS (giọng Linh) thường đã có sẵn.
 - **Màn hình luôn sáng:** khi camera đang chạy, app giữ cho màn hình không tự tắt (trên trình duyệt có hỗ trợ). Nếu bạn chuyển sang app khác rồi quay lại, chế độ này tự bật lại.
 
@@ -169,13 +170,13 @@ Khi điện thoại đặt xa, bạn ra lệnh bằng cách **đứng thẳng** 
 Có 3 cách:
 
 **a) + Từ ảnh**
-1. Bấm **+ Từ ảnh** và chọn ảnh, hoặc chụp mới trên điện thoại.
+1. Bấm **Từ ảnh chụp** và chọn ảnh, hoặc chụp mới trên điện thoại.
 2. App nhận diện khung xương và hiện bản xem trước, kèm bảng các góc đo được cho từng bên.
 3. Nhập **Tên mẫu** và **MET** (mặc định 3,5, tra giá trị đúng cho bài tập ở [Compendium](https://pacompendium.com/conditioning-exercise)), rồi bấm **Lưu mẫu**.
 
 **b) + Từ khung hình**
 1. Bật camera hoặc mở video, rồi để người mẫu vào đúng tư thế chuẩn.
-2. Bấm **+ Từ khung hình**: app lấy ngay tư thế đang thấy làm mẫu.
+2. Bấm **Từ camera đang chạy**: app lấy ngay tư thế đang thấy làm mẫu.
 3. Đặt tên và lưu như cách a.
 
 **c) Bằng tư thế tay (khi đứng xa máy)**
@@ -191,19 +192,19 @@ Dang tay chữ T và giữ 1 giây → app đếm ngược 3 giây → bạn và
 
 ## 11. Quản lý và chia sẻ mẫu
 - **Mẫu bạn tạo được lưu ở đâu:** trong bộ nhớ của trình duyệt trên máy đó (localStorage). Đổi máy, đổi trình duyệt, hoặc xóa dữ liệu trình duyệt thì mẫu sẽ mất. Vì vậy nên **xuất JSON** để sao lưu.
-- **Xuất JSON:** tải mẫu đang chọn về thành file `.json`.
-- **Nhập JSON:** nạp file `.json`. File có thể chứa một mẫu hoặc một mảng nhiều mẫu. Mẫu nhập vào có dấu ★. File mẫu cũ của v0.2 (dạng 2D) vẫn nhập được, app tự chuyển sang 3D.
+- **Xuất file JSON:** tải mẫu đang chọn về thành file `.json`.
+- **Nhập file JSON:** nạp file `.json`. File có thể chứa một mẫu hoặc một mảng nhiều mẫu. Mẫu nhập vào có dấu ★. File mẫu cũ của v0.2 (dạng 2D) vẫn nhập được, app tự chuyển sang 3D.
   - Nếu đã có mẫu ★ **trùng tên**, mẫu nhập vào sẽ bị **bỏ qua**. Muốn thay thì xóa mẫu cũ trước, hoặc đổi `name` trong file.
 - **Xóa:** chỉ xóa được mẫu ★. App hỏi xác nhận trước khi xóa.
-- **🔗 Chia sẻ link:** tạo một đường link chứa **toàn bộ mẫu đang chọn** (khoảng 700 ký tự, chỉ gồm tọa độ khớp, không có ảnh). Trên điện thoại, app mở bảng chia sẻ để gửi thẳng qua Zalo, Messenger…; trên máy tính, link được sao chép vào bộ nhớ tạm. Người nhận mở link là mẫu được thêm vào nhóm **★ Của tôi** trên máy họ, không cần tài khoản hay máy chủ.
-- **📤 Gửi lên cộng đồng:** đề xuất một mẫu ★ vào thư viện **🌐 Cộng đồng** cho mọi người dùng. App mở sẵn trang tạo *issue* trên GitHub, có kèm mẫu dạng JSON; bạn chỉ cần ghi chú thêm rồi bấm gửi (cần tài khoản GitHub). Người quản lý repo duyệt rồi đưa vào `templates.json` (mục 12).
+- **Chia sẻ link:** tạo một đường link chứa **toàn bộ mẫu đang chọn** (khoảng 700 ký tự, chỉ gồm tọa độ khớp, không có ảnh). Trên điện thoại, app mở bảng chia sẻ để gửi thẳng qua Zalo, Messenger…; trên máy tính, link được sao chép vào bộ nhớ tạm. Người nhận mở link là mẫu được thêm vào nhóm **★ Của tôi** trên máy họ, không cần tài khoản hay máy chủ.
+- **Gửi lên cộng đồng:** đề xuất một mẫu ★ vào thư viện **🌐 Cộng đồng** cho mọi người dùng. App mở sẵn trang tạo *issue* trên GitHub, có kèm mẫu dạng JSON; bạn chỉ cần ghi chú thêm rồi bấm gửi (cần tài khoản GitHub). Người quản lý repo duyệt rồi đưa vào `templates.json` (mục 12).
 - **An toàn dữ liệu:** mọi mẫu nhận từ file, link hay thư viện đều được kiểm tra lại: chỉ giữ các trường hợp lệ, tọa độ phải là số, dung sai và trọng số bị giới hạn trong khoảng hợp lý, tên mẫu không thể chèn mã vào trang.
 
 ## 12. Thư viện cộng đồng (`templates.json`)
 File `templates.json` ở thư mục gốc của repo là một **mảng** các mẫu (đúng định dạng file xuất ra). App tự nạp file này khi mở và hiện trong nhóm **🌐 Cộng đồng**, nên mọi người dùng đều thấy cùng một bộ mẫu.
 
 Quy trình duyệt mẫu (dành cho người quản lý repo):
-1. Mở tab **Issues**, xem các issue "Mẫu cộng đồng: …" do người dùng gửi bằng nút **📤**.
+1. Mở tab **Issues**, xem các issue "Mẫu cộng đồng: …" do người dùng gửi bằng nút **Gửi lên cộng đồng**.
 2. Kiểm tra mẫu: dán link chia sẻ hoặc nhập JSON vào app, tự tập thử, xem ghi chú kỹ thuật có hợp lý không.
 3. Nếu đạt: dán đoạn JSON vào mảng trong `templates.json` (các mẫu cách nhau bằng dấu phẩy), commit lên nhánh `main`, rồi đóng issue. Không đạt: trả lời trong issue lý do.
 4. Khoảng 1 phút sau, GitHub Pages cập nhật. Người dùng chỉ cần tải lại trang.
