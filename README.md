@@ -169,12 +169,12 @@ Khi điện thoại đặt xa, bạn ra lệnh bằng cách **đứng thẳng** 
 ## 10. Tạo mẫu mới
 Có 3 cách:
 
-**a) + Từ ảnh**
+**a) Từ ảnh chụp**
 1. Bấm **Từ ảnh chụp** và chọn ảnh, hoặc chụp mới trên điện thoại.
 2. App nhận diện khung xương và hiện bản xem trước, kèm bảng các góc đo được cho từng bên.
 3. Nhập **Tên mẫu** và **MET** (mặc định 3,5, tra giá trị đúng cho bài tập ở [Compendium](https://pacompendium.com/conditioning-exercise)), rồi bấm **Lưu mẫu**.
 
-**b) + Từ khung hình**
+**b) Từ camera đang chạy**
 1. Bật camera hoặc mở video, rồi để người mẫu vào đúng tư thế chuẩn.
 2. Bấm **Từ camera đang chạy**: app lấy ngay tư thế đang thấy làm mẫu.
 3. Đặt tên và lưu như cách a.
