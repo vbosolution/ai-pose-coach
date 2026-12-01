@@ -52,6 +52,8 @@ label.btn input{display:none}
     <button id="exp">Xuất JSON</button>
     <label class="btn">Nhập JSON<input type="file" id="imp" accept=".json,application/json"></label>
     <button id="del">Xóa</button>
+    <button id="share">🔗 Chia sẻ link</button>
+    <button id="submit">📤 Gửi lên cộng đồng</button>
   </div>
   <small id="ver" style="float:right;opacity:.6"></small><p id="msg">Đặt điện thoại cách ~2 m, thấy trọn từ đầu tới chân.</p>
   <div><span id="score">--</span>/100 · Giữ đúng <b id="good">0</b>s / <b id="total">0</b>s · ≈ <b id="kcal">0</b> kcal</div>
@@ -63,7 +65,7 @@ label.btn input{display:none}
   <canvas id="pv"></canvas>
   <div class="row">
     <input id="tn" placeholder="Tên mẫu">
-    MET <input id="tm" type="number" step="0.1" value="3.8" style="width:4em">
+    MET <input id="tm" type="number" step="0.1" value="3.5" style="width:4em">
     <button id="save">Lưu mẫu</button><button id="cancel">Hủy</button>
   </div>
   <div id="pinfo"></div>
@@ -82,10 +84,14 @@ label.btn input{display:none}
   🙌 <b>Hai tay giơ cao quá đầu</b>: bắt đầu hiệp mới (đọc kết quả hiệp trước)<br>
   👉 <b>Chỉ tay phải giơ cao</b>: mẫu tiếp theo · 👈 <b>Chỉ tay trái giơ cao</b>: mẫu trước<br>
   🤸 <b>Dang ngang hai tay (chữ T)</b>: đếm 3 giây rồi chụp tư thế làm mẫu mới<br>
+  ❌ <b>Chéo hai tay chữ X trước ngực</b> (giữ 2 giây): tắt camera, đọc kết quả<br>
+  Tay phải đứng yên khi giữ lệnh. Tư thế giống một bài tập trong thư viện sẽ không bị coi là lệnh.<br>
   🔊 Bật <b>Giọng nói</b> để nghe gợi ý sửa khi đứng xa màn hình.
   <h3>5. Tạo và quản lý mẫu</h3>
   <b>+ Từ ảnh</b> / <b>+ Từ khung hình</b> → đặt tên → <b>Lưu mẫu</b>. Mẫu tự tạo có ★, chỉ lưu trên trình duyệt này.<br>
-  <b>Xuất JSON</b> để sao lưu/chia sẻ · <b>Nhập JSON</b> để nạp · <b>Xóa</b> chỉ xóa mẫu ★.
+  <b>Xuất JSON</b> để sao lưu · <b>Nhập JSON</b> để nạp · <b>Xóa</b> chỉ xóa mẫu ★.<br>
+  <b>🔗 Chia sẻ link</b>: gửi mẫu qua Zalo/Messenger, người nhận mở link là có mẫu.<br>
+  <b>📤 Gửi lên cộng đồng</b>: đề xuất mẫu ★ vào thư viện 🌐 Cộng đồng (cần tài khoản GitHub, được duyệt trước khi đăng).
   <h3>Báo lỗi</h3>
   Ghi kèm số phiên bản (góc phải), thiết bị và trình duyệt.
   <p><a href="https://github.com/vbosolution/ai-pose-coach#readme" target="_blank" rel="noopener">Xem hướng dẫn đầy đủ ↗</a></p>
@@ -97,7 +103,7 @@ import {FilesetResolver, PoseLandmarker} from 'https://cdn.jsdelivr.net/npm/@med
 const WASM  = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 
-const VERSION = '0.3.1';
+const VERSION = '0.4.0';
 const $ = id => document.getElementById(id);
 const store = (k, val) => { try { if (val === undefined) return localStorage[k]; localStorage[k] = val; } catch {} };
 $('ver').textContent = 'v' + VERSION;
@@ -131,7 +137,8 @@ const TREE = [['mhip','lhip'],['mhip','rhip'],['mhip','msh'],['msh','lsh'],['msh
 // ================= Chỉ số =================
 // Góc khớp đo trong 3D (0–180°, nhỏ = gập nhiều). lo/hi = gợi ý khi góc người tập nhỏ hơn / lớn hơn mẫu
 const DEF = {
-  body:  {n:'Thẳng hàng vai–hông–gót', lo:'Hông nhô cao – hạ hông thẳng hàng', hi:'Hông võng – siết bụng, nâng hông'},
+  body:  {n:'Thẳng hàng vai–hông–gót', lo:'Hông cao quá – hạ hông xuống', hi:'Hông thấp quá – siết bụng, nâng hông lên',
+          loUp:'Hông gập ra sau – đẩy hông về trước', hiUp:'Hông đẩy ra trước – siết mông, thu hông về'},
   hip:   {n:'Hông', lo:'Gập hông quá – mở hông ra', hi:'Gập hông thêm'},
   knee:  {n:'Gối', lo:'Gối gập quá – duỗi bớt', hi:'Gập gối thêm'},
   elbow: {n:'Khuỷu tay', lo:'Khuỷu gập quá – duỗi tay ra', hi:'Gập khuỷu thêm'},
@@ -165,9 +172,12 @@ function feats(P) {
     A['arm.' + s]   = ang3(q('el'), q('sh'), q('hip'));
     A['uarm.' + s]  = angV(sub(q('el'), q('sh')), DOWN);
   }
-  // Vai–hông–gót có dấu: >180° = hông lệch về phía ngực (võng), <180° = hông lệch về phía lưng (nhô)
+  // Vai–hông–gót có dấu. Nằm ngang (plank, cầu mông…): >180° = hông thấp hơn đường vai–gót (theo trọng lực).
+  // Đứng: >180° = hông lệch về phía ngực. A.flat cho biết đang dùng cách nào (để chọn lời gợi ý).
   const L = sub(P.man, P.msh), off = sub(P.mhip, add(P.msh, mul(L, dot(sub(P.mhip, P.msh), L) / (dot(L, L) || 1))));
-  A.body = 180 + (dot(off, fwd) > 0 ? 1 : -1) * (180 - ang3(P.msh, P.mhip, P.man));
+  const flat = angV(L, DOWN) > 45 && angV(L, UP) > 45;
+  A.body = 180 + ((flat ? off[1] : dot(off, fwd)) > 0 ? 1 : -1) * (180 - ang3(P.msh, P.mhip, P.man));
+  A.flat = flat;
   // Cổ có dấu: <180° = đầu cúi về phía ngực
   const hd = sub(P.mear, P.msh);
   A.neck = 180 - Math.atan2(dot(hd, fwd), dot(hd, up)) * DEG;
@@ -183,7 +193,7 @@ function evaluate(A, P2, T, TA) {
     const ks = SIDE_J[b] ? [...'lr'].filter(sd => SIDE_J[b].every(j => P2[J[sd + j]].v >= .5)).map(sd => b + '.' + sd) : [b];
     for (const k of ks) {
       const d = A[k] - TA[k], ad = Math.abs(d), wk = w / ks.length;
-      R[k] = {b, val: A[k], tgt: TA[k], tol, d, w: wk, st: ad <= tol ? 'ok' : ad <= 2 * tol ? 'mid' : 'bad'};
+      R[k] = {b, val: A[k], tgt: TA[k], tol, d, w: wk, flat: A.flat, st: ad <= tol ? 'ok' : ad <= 2 * tol ? 'mid' : 'bad'};
       R.list.push(k); s += wk * Math.max(0, Math.min(1, 1 - (ad - tol) / (2 * tol))); ws += wk;
     }
   }
@@ -193,7 +203,8 @@ function evaluate(A, P2, T, TA) {
 const sideTxt = (k, spoken) => k.endsWith('.l') ? (spoken ? ', bên trái' : ' (trái)') : k.endsWith('.r') ? (spoken ? ', bên phải' : ' (phải)') : '';
 const label = k => DEF[R[k].b].n + sideTxt(k);
 const tipOf = (k, spoken) => { const m = R[k]; if (m.st === 'ok') return '✓';
-  return (m.d < 0 ? DEF[m.b].lo : DEF[m.b].hi) + sideTxt(k, spoken) + (spoken ? '' : ` (${Math.round(Math.abs(m.d))}°)`); };
+  const up = m.b === 'body' && !m.flat;
+  return (m.d < 0 ? DEF[m.b][up ? 'loUp' : 'lo'] : DEF[m.b][up ? 'hiUp' : 'hi']) + sideTxt(k, spoken) + (spoken ? '' : ` (${Math.round(Math.abs(m.d))}°)`); };
 
 // ================= Mẫu =================
 const swapN = n => n === 'nose' ? n : (n[0] === 'l' ? 'r' : 'l') + n.slice(1);
@@ -252,39 +263,91 @@ function projFit(U, P2) {
 }
 
 // ================= Thư viện mẫu =================
+// Bộ mẫu cơ bản (dựng bằng mô hình 3D, đơn vị = chiều dài thân). MET theo Compendium 2024 (ước tính).
 const BUILTIN = [
-  {name:'Plank cẳng tay', met:3.8, anchor:'el',
-   pose:{ear:[1.296,-0.38], sh:[0.96,-0.281], el:[0.96,0.619], wr:[1.76,0.619], hip:[0,0], kn:[-1.056,0.309], an:[-2.111,0.619]},
-   tol:{body:8, knee:10, elbow:15, uarm:10, neck:15, torso:20}, w:{body:.35, knee:.1, elbow:.1, uarm:.15, neck:.1, torso:.2}},
+  {name:'Plank cẳng tay', met:2.8, anchor:'el',
+   pose3:{lhip:[0.3,0.0,0.0], rhip:[-0.3,-0.0,-0.0], lsh:[0.38,-0.182,-0.983], rsh:[-0.38,-0.182,-0.983], lear:[0.15,-0.245,-1.327], rear:[-0.15,-0.245,-1.327], nose:[0.0,-0.045,-1.344], lel:[0.38,0.418,-0.983], lwr:[0.38,0.418,-1.533], lkn:[0.3,0.164,0.885], lan:[0.3,0.318,1.721], rel:[-0.38,0.418,-0.983], rwr:[-0.38,0.418,-1.533], rkn:[-0.3,0.164,0.885], ran:[-0.3,0.318,1.721]},
+   tol:{body:8, knee:10, elbow:15, uarm:10, neck:15, torso:20}, w:{body:0.35, knee:0.1, elbow:0.1, uarm:0.15, neck:0.1, torso:0.2}},
+  {name:'Plank thẳng tay', met:3.8, anchor:'wr',
+   pose3:{lhip:[0.3,0.0,0.0], rhip:[-0.3,-0.0,-0.0], lsh:[0.38,-0.382,-0.924], rsh:[-0.38,-0.382,-0.924], lear:[0.15,-0.515,-1.248], rear:[-0.15,-0.515,-1.248], nose:[0.0,-0.323,-1.306], lel:[0.38,0.218,-0.924], lwr:[0.38,0.768,-0.924], lkn:[0.3,0.344,0.832], lan:[0.3,0.668,1.617], rel:[-0.38,0.218,-0.924], rwr:[-0.38,0.768,-0.924], rkn:[-0.3,0.344,0.832], ran:[-0.3,0.668,1.617]},
+   tol:{body:8, knee:10, elbow:15, uarm:15, neck:15, torso:20}, w:{body:0.35, knee:0.1, elbow:0.15, uarm:0.1, neck:0.1, torso:0.2}},
+  {name:'Plank nghiêng (chống tay phải)', met:2.8, anchor:'an',
+   pose3:{lhip:[0.0,-0.294,0.06], rhip:[-0.0,0.294,-0.06], lsh:[0.0,-0.572,-0.904], rsh:[0.0,0.172,-1.056], lear:[0.0,-0.417,-1.293], rear:[0.0,-0.123,-1.353], nose:[0.2,-0.266,-1.303], lel:[0.0,-1.16,-0.784], lwr:[0.0,-1.699,-0.674], lkn:[0.0,-0.114,0.942], lan:[0.0,0.056,1.775], rel:[0.0,0.772,-1.056], rwr:[0.0,0.772,-1.606], rkn:[-0.0,0.474,0.822], ran:[-0.0,0.644,1.655]},
+   tol:{body:8, knee:10, elbow:20, neck:15, torso:20}, w:{body:0.4, knee:0.1, elbow:0.1, neck:0.1, torso:0.3}},
   {name:'Ngồi tựa tường (wall sit)', met:3.5, anchor:'an',
-   pose:{ear:[0.05,-1.3], sh:[0,-1], el:[0.3,-0.3], wr:[0.9,-0.3], hip:[0,0], kn:[1.1,0], an:[1.1,1.1]},
-   tol:{hip:10, knee:10, torso:10, neck:15}, w:{hip:.3, knee:.3, torso:.25, neck:.15}},
+   pose3:{lhip:[0.3,0.0,0.0], rhip:[-0.3,-0.0,-0.0], lsh:[0.38,-1.0,0.0], rsh:[-0.38,-1.0,0.0], lear:[0.15,-1.35,0.0], rear:[-0.15,-1.35,0.0], nose:[0.0,-1.33,-0.2], lel:[0.38,-1.0,-0.6], lwr:[0.38,-1.0,-1.15], lkn:[0.3,0.0,-0.9], lan:[0.3,0.85,-0.9], rel:[-0.38,-1.0,-0.6], rwr:[-0.38,-1.0,-1.15], rkn:[-0.3,0.0,-0.9], ran:[-0.3,0.85,-0.9]},
+   tol:{hip:10, knee:10, torso:10, neck:15}, w:{hip:0.3, knee:0.3, torso:0.25, neck:0.15}},
+  {name:'Squat giữ', met:5.0, anchor:'an',
+   pose3:{lhip:[0.3,0.0,0.0], rhip:[-0.3,-0.0,-0.0], lsh:[0.38,-0.821,-0.571], rsh:[-0.38,-0.821,-0.571], lear:[0.15,-1.15,-0.69], rear:[-0.15,-1.15,-0.69], nose:[0.0,-1.131,-0.883], lel:[0.38,-0.821,-1.171], lwr:[0.38,-0.821,-1.721], lkn:[0.3,0.154,-0.887], lan:[0.3,0.939,-0.562], rel:[-0.38,-0.821,-1.171], rwr:[-0.38,-0.821,-1.721], rkn:[-0.3,0.154,-0.887], ran:[-0.3,0.939,-0.562]},
+   tol:{hip:12, knee:10, torso:12, arm:20, neck:15}, w:{hip:0.25, knee:0.3, torso:0.25, arm:0.1, neck:0.1}},
+  {name:'Lunge giữ (chân trái trước)', met:3.8, anchor:'an',
+   pose3:{lhip:[0.3,0.0,0.0], rhip:[-0.3,-0.0,-0.0], lsh:[0.38,-1.0,0.0], rsh:[-0.38,-1.0,0.0], lear:[0.15,-1.35,0.0], rear:[-0.15,-1.35,0.0], nose:[0.0,-1.33,-0.2], lel:[0.38,-0.418,0.146], lwr:[0.38,-0.526,-0.394], lkn:[0.3,0.0,-0.9], lan:[0.3,0.85,-0.9], rel:[-0.38,-0.418,0.146], rwr:[-0.38,-0.526,-0.394], rkn:[-0.3,0.858,0.271], ran:[-0.3,1.07,1.094]},
+   tol:{knee:10, hip:12, torso:10, neck:15}, w:{knee:0.4, hip:0.2, torso:0.3, neck:0.1}},
+  {name:'Cầu mông (glute bridge)', met:2.8, anchor:'an',
+   pose3:{lhip:[0.3,0.0,0.0], rhip:[-0.3,-0.0,-0.0], lsh:[0.38,0.451,-0.892], rsh:[-0.38,0.451,-0.892], lear:[0.15,0.609,-1.205], rear:[-0.15,0.609,-1.205], nose:[0.0,0.422,-1.277], lel:[0.38,0.451,-0.292], lwr:[0.38,0.451,0.258], lkn:[0.3,-0.406,0.803], lan:[0.3,0.419,0.599], rel:[-0.38,0.451,-0.292], rwr:[-0.38,0.451,0.258], rkn:[-0.3,-0.406,0.803], ran:[-0.3,0.419,0.599]},
+   tol:{hip:10, knee:12, torso:20, neck:15}, w:{hip:0.4, knee:0.3, torso:0.2, neck:0.1}},
+  {name:'Tư thế thuyền (boat)', met:2.8, anchor:'hip',
+   pose3:{lhip:[0.3,0.0,0.0], rhip:[-0.3,-0.0,-0.0], lsh:[0.38,-0.867,0.498], rsh:[-0.38,-0.867,0.498], lear:[0.15,-1.17,0.673], rear:[-0.15,-1.17,0.673], nose:[0.0,-1.253,0.489], lel:[0.38,-0.867,-0.102], lwr:[0.38,-0.867,-0.652], lkn:[0.3,-0.54,-0.72], lan:[0.3,-1.05,-1.4], rel:[-0.38,-0.867,-0.102], rwr:[-0.38,-0.867,-0.652], rkn:[-0.3,-0.54,-0.72], ran:[-0.3,-1.05,-1.4]},
+   tol:{hip:12, knee:12, torso:12, elbow:20, neck:15}, w:{hip:0.35, knee:0.2, torso:0.25, elbow:0.1, neck:0.1}},
+  {name:'Chiến binh II (warrior II)', met:2.5, anchor:'an',
+   pose3:{lhip:[0.3,0.0,0.0], rhip:[-0.3,-0.0,-0.0], lsh:[0.38,-1.0,0.0], rsh:[-0.38,-1.0,0.0], lear:[0.15,-1.35,0.0], rear:[-0.15,-1.35,0.0], nose:[0.07,-1.33,-0.187], lel:[0.98,-1.0,0.0], lwr:[1.53,-1.0,0.0], lkn:[1.2,0.0,0.0], lan:[1.2,0.85,0.0], rel:[-0.98,-1.0,0.0], rwr:[-1.53,-1.0,0.0], rkn:[-0.797,0.75,0.0], ran:[-1.267,1.459,0.0]},
+   tol:{knee:10, arm:12, elbow:15, torso:12, hip:15}, w:{knee:0.35, arm:0.2, elbow:0.1, torso:0.2, hip:0.15}},
+  {name:'Tư thế cây (tree)', met:2.5, anchor:'hip',
+   pose3:{lhip:[0.3,0.0,0.0], rhip:[-0.3,-0.0,-0.0], lsh:[0.38,-1.0,0.0], rsh:[-0.38,-1.0,0.0], lear:[0.15,-1.35,0.0], rear:[-0.15,-1.35,0.0], nose:[0.0,-1.33,-0.2], lel:[0.561,-1.572,0.0], lwr:[0.257,-2.031,0.0], lkn:[0.98,0.544,-0.227], lan:[0.18,0.808,-0.116], rel:[-0.561,-1.572,0.0], rwr:[-0.257,-2.031,0.0], rkn:[-0.3,0.9,0.0], ran:[-0.3,1.75,0.0]},
+   tol:{knee:12, hip:15, uarm:15, elbow:20, torso:10}, w:{knee:0.3, hip:0.2, uarm:0.15, elbow:0.1, torso:0.25}},
+  {name:'Chó úp mặt (downward dog)', met:2.5, anchor:'wr',
+   pose3:{lhip:[0.3,0.0,0.0], rhip:[-0.3,-0.0,-0.0], lsh:[0.38,0.702,-0.712], rsh:[-0.38,0.702,-0.712], lear:[0.15,0.948,-0.961], rear:[-0.15,0.948,-0.961], nose:[0.0,1.076,-0.807], lel:[0.38,1.123,-1.139], lwr:[0.38,1.509,-1.531], lkn:[0.3,0.72,0.54], lan:[0.3,1.4,1.05], rel:[-0.38,1.123,-1.139], rwr:[-0.38,1.509,-1.531], rkn:[-0.3,0.72,0.54], ran:[-0.3,1.4,1.05]},
+   tol:{hip:12, knee:12, elbow:15, arm:15, neck:15}, w:{hip:0.3, knee:0.2, elbow:0.15, arm:0.2, neck:0.15}},
 ];
 let lib = [], T = null, vi = 0;
 let lmk, lmkImg, fs, sm2 = null, sm3 = null, lastT = -1, lastNow = 0, lastUI = 0, good = 0, total = 0, R = null, msg = '';
-const clean = ({V, user, pose, ...t}) => t;
-const saveLib = () => store('poseTpl', JSON.stringify(lib.filter(t => t.user).map(clean)));
-const valid = t => t && (t.pose3 ? JK.every(n => t.pose3[n]) : t.pose && ['ear','sh','el','wr','hip','kn','an'].every(k => t.pose[k]));
-function addTpls(arr, user) {
-  for (const t of [].concat(arr)) if (valid(t) && !lib.some(x => x.name === t.name && !!x.user === !!user)) lib.push({...prep(t), user});
-  if (user) saveLib();
+const r3 = x => Math.round(x * 1000) / 1000;
+const clean = ({name, met, anchor, pose3, tol, w}) => ({name, met, anchor, pose3: Object.fromEntries(JK.map(n => [n, pose3[n].map(r3)])), tol, w});
+const saveLib = () => store('poseTpl', JSON.stringify(lib.filter(t => t.src === 'mine').map(clean)));
+const esc = x => String(x).replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);
+// Mẫu có thể đến từ file hoặc link của người khác: chỉ giữ các trường đã biết, đúng kiểu, trong giới hạn hợp lý
+const numIn = (x, lo, hi, d) => Number.isFinite(+x) && x !== null && x !== '' ? Math.min(hi, Math.max(lo, +x)) : d;
+const xyz = (a, n) => Array.isArray(a) && a.length === n && a.every(Number.isFinite);
+function sanitize(t) {
+  if (!t || typeof t !== 'object') return null;
+  const o = {name: String(t.name ?? 'Mẫu').trim().slice(0, 60) || 'Mẫu', met: numIn(t.met, 1, 20, 3.5), anchor: BASES.includes(t.anchor) ? t.anchor : 'hip', tol: {}, w: {}};
+  for (const b in DEF) {
+    if (t.tol?.[b] != null) o.tol[b] = numIn(t.tol[b], 1, 90, DEF_TOL[b]);
+    if (t.w?.[b] != null) o.w[b] = numIn(t.w[b], 0, 10, 0);
+  }
+  if (t.pose3 && JK.every(n => xyz(t.pose3[n], 3))) o.pose3 = Object.fromEntries(JK.map(n => [n, t.pose3[n].map(Number)]));
+  else if (t.pose && ['ear','sh','el','wr','hip','kn','an'].every(k => xyz(t.pose[k], 2))) o.pose = t.pose;
+  else return null;
+  return o;
+}
+// src: 'builtin' (có sẵn) · 'community' (templates.json) · 'mine' (tự tạo / nhập / nhận qua link)
+function addTpls(arr, src) {
+  let added = 0;
+  for (const raw of [].concat(arr)) {
+    const t = sanitize(raw);
+    if (t && !lib.some(x => x.name === t.name && x.src === src)) { lib.push({...prep(t), src, user: src === 'mine'}); added++; }
+  }
+  if (src === 'mine') saveLib();
   fillSel();
+  return added;
 }
 function fillSel(sel) {
-  $('tpl').innerHTML = lib.map((t, i) => `<option value="${i}">${t.user ? '★ ' : ''}${t.name}</option>`).join('');
+  const grp = (label, src) => { const its = lib.map((t, i) => [t, i]).filter(([t]) => t.src === src);
+    return its.length ? `<optgroup label="${label}">${its.map(([t, i]) => `<option value="${i}">${esc(t.name)}</option>`).join('')}</optgroup>` : ''; };
+  $('tpl').innerHTML = grp('Có sẵn', 'builtin') + grp('🌐 Cộng đồng', 'community') + grp('★ Của tôi', 'mine');
   $('tpl').value = sel ?? Math.max(0, lib.indexOf(T));
   pick();
 }
 function pick() { T = lib[+$('tpl').value]; reset(); }
 
-addTpls(BUILTIN, false);
-try { addTpls(JSON.parse(store('poseTpl') || '[]'), true); } catch {}
-// Thư viện dùng chung: templates.json đặt cạnh index.html (khi chạy qua http)
-fetch('templates.json').then(r => r.ok ? r.json() : []).then(a => addTpls(a, false)).catch(() => {});
+addTpls(BUILTIN, 'builtin');
+try { addTpls(JSON.parse(store('poseTpl') || '[]'), 'mine'); } catch {}
+// Thư viện cộng đồng: templates.json đặt cạnh index.html (khi chạy qua http), mẫu được duyệt trước khi đưa vào
+fetch('templates.json').then(r => r.ok ? r.json() : []).then(a => addTpls(a, 'community')).catch(() => {});
 
 $('tpl').onchange = pick;
 $('del').onclick = () => {
-  if (!T.user) return alert('Không xóa được mẫu có sẵn');
+  if (T.src !== 'mine') return alert('Chỉ xóa được mẫu ★ của bạn');
   if (!confirm(`Xóa mẫu "${T.name}"?`)) return;
   lib.splice(lib.indexOf(T), 1); saveLib(); fillSel(0);
 };
@@ -295,8 +358,35 @@ $('exp').onclick = () => {
 };
 $('imp').onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
-  try { addTpls(JSON.parse(await f.text()), true); fillSel(lib.length - 1); } catch (err) { alert('File không hợp lệ: ' + err.message); }
+  try { if (addTpls(JSON.parse(await f.text()), 'mine')) fillSel(lib.length - 1); else alert('Không có mẫu mới: mẫu trùng tên hoặc file không đúng định dạng'); } catch (err) { alert('File không hợp lệ: ' + err.message); }
   e.target.value = '';
+};
+
+// ================= Chia sẻ =================
+// Link chia sẻ chứa toàn bộ mẫu (khoảng 1 KB, chỉ là tọa độ khớp, không có ảnh): ...#tpl=<base64url của JSON>
+const b64u = str => btoa(String.fromCharCode(...new TextEncoder().encode(str))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64u = str => new TextDecoder().decode(Uint8Array.from(atob(str.replace(/-/g, '+').replace(/_/g, '/')), ch => ch.charCodeAt(0)));
+const shareUrl = t => location.origin + location.pathname + '#tpl=' + b64u(JSON.stringify(clean(t)));
+$('share').onclick = async () => {
+  const url = shareUrl(T);
+  try { if (navigator.share) { await navigator.share({title: 'Mẫu tập: ' + T.name, text: 'Mở link để thêm mẫu "' + T.name + '" vào AI Pose Coach', url}); return; } }
+  catch (e) { if (e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(url); alert(`Đã sao chép link chia sẻ mẫu "${T.name}". Dán vào Zalo, Messenger… để gửi.`); }
+  catch { prompt('Sao chép link này để chia sẻ:', url); }
+};
+function fromLink() {
+  const m = location.hash.match(/^#tpl=([\w-]+)/); if (!m) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  try {
+    if (addTpls(JSON.parse(unb64u(m[1])), 'mine')) { fillSel(lib.length - 1); $('msg').textContent = `Đã nhận mẫu "${T.name}" từ link chia sẻ (★ Của tôi).`; }
+    else $('msg').textContent = 'Mẫu trong link đã có trong máy (trùng tên) hoặc không hợp lệ.';
+  } catch { $('msg').textContent = 'Link chia sẻ mẫu không hợp lệ.'; }
+}
+fromLink(); window.addEventListener('hashchange', fromLink);
+$('submit').onclick = () => {
+  if (T.src !== 'mine') return alert('Chỉ gửi được mẫu ★ do bạn tạo');
+  const body = `Đề xuất đưa mẫu này vào thư viện cộng đồng.\n\n- Tên bài tập: ${T.name}\n- Ghi chú kỹ thuật (người tạo điền thêm): \n\n\`\`\`json\n${JSON.stringify(clean(T), null, 1)}\n\`\`\`\n`;
+  window.open('https://github.com/vbosolution/ai-pose-coach/issues/new?title=' + encodeURIComponent('Mẫu cộng đồng: ' + T.name) + '&body=' + encodeURIComponent(body), '_blank', 'noopener');
 };
 
 // ================= Giọng nói =================
@@ -318,35 +408,55 @@ function coach(text, now, isOk) {
 }
 
 // ================= Điều khiển bằng tư thế tay =================
-const HOLD = 1200;
-let gCur = null, gT0 = 0, gLock = false, snapAt = 0, holdHTML = '', flashTxt = '', flashUntil = 0;
-const flash = (t, now) => { flashTxt = t; flashUntil = now + 1800; };
+const HOLD = 1200, STILL = .8; // giữ 1,2 giây; cổ tay phải gần như đứng yên (< 0,8 m/s)
+let gCur = null, gT0 = 0, gLock = false, snapAt = 0, holdHTML = '', flashTxt = '', flashUntil = 0, prevW = null;
+const flash = (t, now) => { flashTxt = esc(t); flashUntil = now + 1800; };
 function newSet() {
   say((total > 1 ? `Hiệp vừa rồi giữ đúng ${Math.round(good)} trên ${Math.round(total)} giây. ` : '') + 'Bắt đầu hiệp mới', true);
   good = total = 0;
 }
 function step(k) { const i = (lib.indexOf(T) + k + lib.length) % lib.length; fillSel(i); say('Mẫu ' + T.name, true); }
 function startSnap(now) { snapAt = now + 3000; say('Chụp mẫu sau 3 giây, vào tư thế', true); }
+function stopCam() {
+  say((total > 1 ? `Kết thúc. Giữ đúng ${Math.round(good)} trên ${Math.round(total)} giây. ` : '') + 'Đã tắt camera', true);
+  if (v.srcObject) { v.srcObject.getTracks().forEach(t => t.stop()); v.srcObject = null; }
+  else { v.pause(); v.removeAttribute('src'); v.load(); }
+  try { wake?.release(); } catch {} wake = null;
+  setTimeout(() => { g.clearRect(0, 0, c.width, c.height); reset(); $('cmd').innerHTML = ''; $('msg').textContent = 'Đã tắt camera. Bấm Bật camera để tập tiếp.'; }, 60);
+}
 const GESTS = [
+  {n:'❌ Tắt camera', hold: 2000, ok: (U, up, low, lr) => { const x = q => dot(sub(q, U.msh), lr);
+     return x(U.lwr) < x(U.rwr) - .05 && len(sub(U.lwr, U.rwr)) < .45 && [U.lwr, U.rwr].every(q => q[1] > U.nose[1] && q[1] < U.mhip[1]); }, run: stopCam},
   {n:'🙌 Bắt đầu hiệp mới', ok: (U, up) => up.l && up.r, run: newSet},
   {n:'🤸 Chụp mẫu', ok: U => [...'lr'].every(s => { const sh = U[s+'sh'], wr = U[s+'wr'], dv = sub(wr, sh);
      return ang3(sh, U[s+'el'], wr) > 150 && Math.abs(dv[1]) < .3 * len(dv); }) && len(sub(U.lwr, U.rwr)) > 2.5 * len(sub(U.lsh, U.rsh)), run: startSnap},
   {n:'👉 Mẫu tiếp theo', ok: (U, up, low) => up.r && low.l, run: () => step(1)},
   {n:'👈 Mẫu trước', ok: (U, up, low) => up.l && low.r, run: () => step(-1)},
 ];
-function gestures(U, F, now) {
+// Tư thế hiện tại có đang là một bài tập trong thư viện (≥ 85 điểm) không? Có thì không coi là lệnh.
+function likeExercise(Un, P2, h) {
+  const A = feats(Un);
+  return lib.some(t => t.V[h].some(x => Math.abs(A.torso - x.A.torso) <= 35 && evaluate(A, P2, t, x.A).score >= 85));
+}
+function gestures(U, Un, F, P2, now) {
   holdHTML = '';
+  const wr = [U.lwr, U.rwr], dt = prevW ? (now - prevW.t) / 1000 : 0;
+  const speed = dt > 0 ? Math.max(...wr.map((q, i) => len(sub(q, prevW.w.at(i))))) / dt : 0;
+  prevW = {w: wr, t: now};
   if (snapAt) return;
   let hit = null;
-  if (angV(F.up, UP) < 40) { // chỉ nhận lệnh khi đứng thẳng
-    const up = {}, low = {};
+  // Chỉ nhận lệnh khi đứng thẳng, hai chân duỗi, bàn chân gần nhau → không trùng tư thế của hầu hết bài tập
+  const legsNeutral = [...'lr'].every(sd => ang3(U[sd + 'hip'], U[sd + 'kn'], U[sd + 'an']) > 155) && len(sub(U.lan, U.ran)) < 2.5 * len(sub(U.lhip, U.rhip));
+  if (angV(F.up, UP) < 40 && legsNeutral) {
+    const up = {}, low = {}, lr = unit(sub(U.lhip, U.rhip));
     for (const s of 'lr') { up[s] = U[s + 'wr'][1] < U.nose[1] - .05; low[s] = U[s + 'wr'][1] > U[s + 'sh'][1]; }
-    hit = GESTS.find(x => x.ok(U, up, low)) || null;
+    hit = GESTS.find(x => x.ok(U, up, low, lr)) || null;
+    if (hit && hit !== gCur && likeExercise(Un, P2, F.h)) hit = null;
   }
-  if (hit !== gCur) { gCur = hit; gT0 = now; }
+  if (hit !== gCur || speed > STILL) { gCur = hit; gT0 = now; } // tay còn đang chuyển động → đếm lại từ đầu
   if (!hit) { gLock = false; return; }
   if (gLock) return;
-  const p = Math.min(1, (now - gT0) / HOLD);
+  const p = Math.min(1, (now - gT0) / (hit.hold || HOLD));
   holdHTML = `${hit.n}<span class="bar"><i style="width:${p * 100}%"></i></span>`;
   if (p >= 1) { gLock = true; holdHTML = ''; flash('✓ ' + hit.n, now); hit.run(now); }
 }
@@ -356,7 +466,7 @@ function snapTick(now) {
   if (left > 0) return `📸 ${Math.ceil(left / 1000)}`;
   snapAt = 0;
   const name = 'Mẫu ' + new Date().toLocaleTimeString('vi');
-  addTpls(makeTpl(sm3, name, +$('tm').value || 3.5), true); fillSel(lib.length - 1);
+  addTpls(makeTpl(sm3, name, +$('tm').value || 3.5), 'mine'); fillSel(lib.length - 1);
   say('Đã lưu ' + name, true); flash('✓ Đã lưu ' + name, now);
   return '';
 }
@@ -408,7 +518,7 @@ function frame(r, now) {
   sm2 = ema(sm2, lm); sm3 = ema(sm3, wl);
   const P2 = sm2.map(p => ({x: p.x * W, y: p.y * H, v: p.visibility ?? 1}));
   const U = toPts(sm3), Un = norm(U), F = frameOf(Un), wd = Math.max(3, W / 200);
-  const cmd = on => { if (on) gestures(U, F, now); else { holdHTML = ''; gCur = null; } cmdUI(now, snapHTML); };
+  const cmd = on => { if (on) gestures(U, Un, F, P2, now); else { holdHTML = ''; gCur = null; } cmdUI(now, snapHTML); };
 
   if (!fullBody(P2)) {
     cmd(true); msg = 'Chưa thấy đủ cơ thể – lùi máy ra để thấy từ đầu tới chân'; drawUser(g, P2, null, wd); return ui(now);
@@ -534,7 +644,7 @@ $('save').onclick = () => {
   if (!pending) return;
   pending.name = $('tn').value.trim() || 'Mẫu ' + new Date().toLocaleString('vi');
   pending.met = +$('tm').value || 3.5;
-  addTpls(pending, true); fillSel(lib.length - 1);
+  addTpls(pending, 'mine'); fillSel(lib.length - 1);
   pending = null; $('mk').hidden = true;
 };
 $('cancel').onclick = () => { pending = null; $('mk').hidden = true; };
