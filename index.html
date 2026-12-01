@@ -6,10 +6,14 @@
 <title>AI Pose Coach</title>
 <style>
 body{margin:0;font:14px system-ui,sans-serif;background:#111;color:#eee}
-#stage{position:relative;max-width:960px;margin:auto}
+#wrap{position:relative;max-width:960px;margin:auto}
+#stage{position:relative}
 #stage.mirror{transform:scaleX(-1)}
 video,canvas{width:100%;display:block}
 #c{position:absolute;inset:0;height:100%}
+#cmd{position:absolute;left:0;right:0;top:8px;text-align:center;pointer-events:none;font-size:clamp(18px,4.5vw,36px);font-weight:700;text-shadow:0 2px 6px #000}
+#cmd .bar{display:block;margin:6px auto 0;width:40%;height:8px;background:#fff3;border-radius:4px;overflow:hidden}
+#cmd .bar i{display:block;height:100%;background:#3c6}
 .box{max-width:960px;margin:auto;padding:8px;box-sizing:border-box}
 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}
 table{width:100%;border-collapse:collapse;margin-top:6px}
@@ -28,12 +32,17 @@ label.btn input{display:none}
 </style>
 </head>
 <body>
-<div id="stage"><video id="v" playsinline muted></video><canvas id="c"></canvas></div>
+<div id="wrap">
+  <div id="stage"><video id="v" playsinline muted></video><canvas id="c"></canvas></div>
+  <div id="cmd"></div>
+</div>
 <div class="box">
   <div class="row">
     <button id="cam">Bật camera</button>
+    <button id="flip">🔄 Đổi camera</button>
     <label class="btn">Mở video<input type="file" id="file" accept="video/*"></label>
     <label>Cân nặng <input id="kg" type="number" value="60" style="width:4em"> kg</label>
+    <button id="voice"></button>
     <button id="helpBtn">? Hướng dẫn</button>
   </div>
   <div class="row">
@@ -44,7 +53,7 @@ label.btn input{display:none}
     <label class="btn">Nhập JSON<input type="file" id="imp" accept=".json,application/json"></label>
     <button id="del">Xóa</button>
   </div>
-  <small id="ver" style="float:right;opacity:.6"></small><p id="msg">Đặt điện thoại cách ~2 m, quay nghiêng toàn thân.</p>
+  <small id="ver" style="float:right;opacity:.6"></small><p id="msg">Đặt điện thoại cách ~2 m, thấy trọn từ đầu tới chân.</p>
   <div><span id="score">--</span>/100 · Giữ đúng <b id="good">0</b>s / <b id="total">0</b>s · ≈ <b id="kcal">0</b> kcal</div>
   <table><thead><tr><th>Chỉ số</th><th>Mẫu</th><th>Bạn</th><th>Gợi ý</th></tr></thead><tbody id="tb"></tbody></table>
 </div>
@@ -63,18 +72,20 @@ label.btn input{display:none}
 <dialog id="help">
   <b>Hướng dẫn nhanh</b>
   <h3>1. Đặt camera</h3>
-  Quay <b>nghiêng 90°</b>, máy ngang hông, cách ~2 m, thấy trọn từ đầu tới chân, đủ sáng.
+  Thấy trọn <b>từ đầu tới chân</b>, cách ~2 m, máy ngang hông, đủ sáng. Quay chính diện hay nghiêng đều được.
   <h3>2. Bắt đầu</h3>
-  Bấm <b>Bật camera</b> (hoặc <b>Mở video</b> quay sẵn), chọn <b>Mẫu</b>, nhập <b>Cân nặng</b>, rồi vào tư thế.
+  Bấm <b>Bật camera</b> (hoặc <b>Mở video</b>), chọn <b>Mẫu</b>, nhập <b>Cân nặng</b>, rồi vào tư thế.
   <h3>3. Đọc kết quả</h3>
-  <b>Bóng mờ trắng</b> = tư thế mẫu theo dáng người bạn. Khung xương: 🟢 đạt · 🟡 lệch vừa · 🔴 lệch nhiều.<br>
-  Bảng chỉ số: góc mẫu ± dung sai, góc của bạn, gợi ý sửa kèm số độ lệch.<br>
-  <b>Giữ đúng</b> chỉ tính giây có điểm ≥ 75 và không có chỉ số đỏ. <b>kcal</b> là ước tính theo MET.
-  <h3>4. Tạo mẫu</h3>
-  <b>+ Từ ảnh</b>: chọn ảnh chụp nghiêng toàn thân. <b>+ Từ khung hình</b>: lấy tư thế đang thấy trên camera.<br>
-  Đặt tên, rồi bấm <b>Lưu mẫu</b>. Mẫu tự tạo có dấu ★ và chỉ lưu trên trình duyệt này.
-  <h3>5. Quản lý mẫu</h3>
-  <b>Xuất JSON</b> để sao lưu hoặc chia sẻ · <b>Nhập JSON</b> để nạp mẫu · <b>Xóa</b> chỉ xóa được mẫu ★.
+  <b>Bóng mờ trắng</b> = tư thế mẫu theo dáng người bạn. Khung xương: 🟢 đạt · 🟡 lệch vừa · 🔴 lệch nhiều · mờ = khớp bị che.<br>
+  Bảng chỉ số chấm cả hai bên (trái/phải) nếu thấy rõ. <b>Giữ đúng</b> chỉ tính giây có điểm ≥ 75 và không có chỉ số đỏ.
+  <h3>4. Điều khiển từ xa (giữ ~1 giây, đứng thẳng)</h3>
+  🙌 <b>Hai tay giơ cao quá đầu</b>: bắt đầu hiệp mới (đọc kết quả hiệp trước)<br>
+  👉 <b>Chỉ tay phải giơ cao</b>: mẫu tiếp theo · 👈 <b>Chỉ tay trái giơ cao</b>: mẫu trước<br>
+  🤸 <b>Dang ngang hai tay (chữ T)</b>: đếm 3 giây rồi chụp tư thế làm mẫu mới<br>
+  🔊 Bật <b>Giọng nói</b> để nghe gợi ý sửa khi đứng xa màn hình.
+  <h3>5. Tạo và quản lý mẫu</h3>
+  <b>+ Từ ảnh</b> / <b>+ Từ khung hình</b> → đặt tên → <b>Lưu mẫu</b>. Mẫu tự tạo có ★, chỉ lưu trên trình duyệt này.<br>
+  <b>Xuất JSON</b> để sao lưu/chia sẻ · <b>Nhập JSON</b> để nạp · <b>Xóa</b> chỉ xóa mẫu ★.
   <h3>Báo lỗi</h3>
   Ghi kèm số phiên bản (góc phải), thiết bị và trình duyệt.
   <p><a href="https://github.com/vbosolution/ai-pose-coach#readme" target="_blank" rel="noopener">Xem hướng dẫn đầy đủ ↗</a></p>
@@ -86,91 +97,158 @@ import {FilesetResolver, PoseLandmarker} from 'https://cdn.jsdelivr.net/npm/@med
 const WASM  = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 
-const VERSION = '0.2.1';
+const VERSION = '0.3.0';
 const $ = id => document.getElementById(id);
+const store = (k, val) => { try { if (val === undefined) return localStorage[k]; localStorage[k] = val; } catch {} };
 $('ver').textContent = 'v' + VERSION;
 $('helpBtn').onclick = () => $('help').showModal();
-try { if (!localStorage.seenHelp) { localStorage.seenHelp = 1; $('help').showModal(); } } catch {}
+if (!store('seenHelp')) { store('seenHelp', 1); $('help').showModal(); }
 const v = $('v'), c = $('c'), g = c.getContext('2d');
 
-// ================= Khung xương & chỉ số =================
-// Chỉ số landmark MediaPipe cho từng bên: tai, vai, khuỷu, cổ tay, hông, gối, cổ chân, gót, mũi chân
-const IDX = {L: {ear:7, sh:11, el:13, wr:15, hip:23, kn:25, an:27, he:29, to:31},
-             R: {ear:8, sh:12, el:14, wr:16, hip:24, kn:26, an:28, he:30, to:32}};
-const KEYS = ['ear','sh','el','wr','hip','kn','an'];
-const EDGES = [['ear','sh'], ['sh','el'], ['el','wr'], ['sh','hip'], ['hip','kn'], ['kn','an']];
-const EDGE_M = [['neck'], ['uarm','arm'], ['elbow'], ['torso','body','hip'], ['body','hip'], ['knee','body']];
+// ================= Vector 3D =================
+const sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]], add = (a, b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]];
+const mul = (a, k) => [a[0]*k, a[1]*k, a[2]*k], dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+const len = a => Math.hypot(a[0], a[1], a[2]), unit = a => mul(a, 1 / (len(a) || 1)), mid = (a, b) => mul(add(a, b), .5);
+const DEG = 180 / Math.PI;
+const angV = (a, b) => Math.acos(Math.max(-1, Math.min(1, dot(a, b) / ((len(a) * len(b)) || 1)))) * DEG;
+const ang3 = (a, b, d) => angV(sub(a, b), sub(d, b));
+const DOWN = [0, 1, 0], UP = [0, -1, 0]; // trục y hướng xuống (giống ảnh)
 
-// j = góc tại khớp giữa (có dấu, 0–360°); s = góc của đoạn xương so với phương thẳng đứng (0° = chỉ xuống)
-// lo/hi = gợi ý khi góc người tập nhỏ hơn / lớn hơn mẫu (hệ quy chiếu đã chuẩn hóa: người quay mặt sang phải)
+// ================= Khung xương =================
+// 15 khớp dùng để chấm điểm (chỉ số landmark của MediaPipe Pose)
+const J = {nose:0, lear:7, rear:8, lsh:11, rsh:12, lel:13, rel:14, lwr:15, rwr:16, lhip:23, rhip:24, lkn:25, rkn:26, lan:27, ran:28};
+const JK = Object.keys(J);
+// Xương để vẽ người tập (toàn thân) và chỉ số tô màu cho từng xương
+const BONES = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,29],[29,31],[27,31],[28,30],[30,32],[28,32]];
+const BONE_M = ['torso', 'uarm.l arm.l elbow.l', 'elbow.l', 'uarm.r arm.r elbow.r', 'elbow.r', 'torso body hip.l arm.l', 'torso body hip.r arm.r', 'torso',
+  'body hip.l knee.l', 'body knee.l', 'body hip.r knee.r', 'body knee.r', '', '', '', '', '', ''].map(s => s.split(' ').filter(Boolean));
+const GBONES = [['lsh','rsh'],['lsh','lel'],['lel','lwr'],['rsh','rel'],['rel','rwr'],['lsh','lhip'],['rsh','rhip'],['lhip','rhip'],['lhip','lkn'],['lkn','lan'],['rhip','rkn'],['rkn','ran']];
+// Cây dựng bóng mờ: [cha, con]; msh/mhip = trung điểm hai vai / hai hông
+const TREE = [['mhip','lhip'],['mhip','rhip'],['mhip','msh'],['msh','lsh'],['msh','rsh'],['msh','nose'],['msh','lear'],['msh','rear'],
+  ['lsh','lel'],['lel','lwr'],['rsh','rel'],['rel','rwr'],['lhip','lkn'],['lkn','lan'],['rhip','rkn'],['rkn','ran']];
+
+// ================= Chỉ số =================
+// Góc khớp đo trong 3D (0–180°, nhỏ = gập nhiều). lo/hi = gợi ý khi góc người tập nhỏ hơn / lớn hơn mẫu
 const DEF = {
-  body:  {n:'Thẳng hàng vai–hông–gót', j:['sh','hip','an'], lo:'Hông nhô cao – hạ hông xuống', hi:'Hông võng – siết bụng, nâng hông'},
-  hip:   {n:'Góc hông (vai–hông–gối)', j:['sh','hip','kn'], lo:'Gập hông quá – mở hông, thẳng lưng', hi:'Gập hông thêm'},
-  knee:  {n:'Gối', j:['hip','kn','an'], lo:'Gập gối thêm', hi:'Gối gập quá – duỗi bớt'},
-  elbow: {n:'Khuỷu tay', j:['sh','el','wr'], lo:'Khuỷu gập quá – duỗi tay ra', hi:'Gập khuỷu thêm'},
-  arm:   {n:'Nách (khuỷu–vai–hông)', j:['el','sh','hip'], lo:'Đưa tay ra xa thân', hi:'Khép tay về phía thân'},
-  neck:  {n:'Cổ (tai–vai–hông)', j:['ear','sh','hip'], lo:'Cúi đầu quá – ngẩng lên', hi:'Ngửa đầu quá – cúi nhẹ xuống'},
-  torso: {n:'Độ nghiêng thân', s:['sh','hip'], lo:'Thân đổ về trước quá', hi:'Thân ngả ra sau quá'},
-  uarm:  {n:'Cánh tay trên', s:['sh','el'], lo:'Vai vượt quá khuỷu – lùi vai lại', hi:'Vai lùi sau khuỷu – đưa vai lên trước'},
+  body:  {n:'Thẳng hàng vai–hông–gót', lo:'Hông nhô cao – hạ hông thẳng hàng', hi:'Hông võng – siết bụng, nâng hông'},
+  hip:   {n:'Hông', lo:'Gập hông quá – mở hông ra', hi:'Gập hông thêm'},
+  knee:  {n:'Gối', lo:'Gối gập quá – duỗi bớt', hi:'Gập gối thêm'},
+  elbow: {n:'Khuỷu tay', lo:'Khuỷu gập quá – duỗi tay ra', hi:'Gập khuỷu thêm'},
+  arm:   {n:'Nách', lo:'Đưa tay ra xa thân', hi:'Khép tay về thân'},
+  uarm:  {n:'Cánh tay trên', lo:'Nâng cánh tay lên', hi:'Hạ cánh tay xuống'},
+  neck:  {n:'Cổ', lo:'Cúi đầu quá – ngẩng lên', hi:'Ngửa đầu quá – cúi nhẹ xuống'},
+  torso: {n:'Độ nghiêng thân', lo:'Thân dựng quá – nghiêng thêm', hi:'Thân nghiêng quá – dựng lên'},
 };
-const DEF_TOL = {body:10, hip:10, knee:10, elbow:10, arm:10, neck:15, torso:15, uarm:10};
-const DEF_W   = {body:.15, hip:.15, knee:.15, elbow:.1, arm:.1, neck:.1, torso:.25, uarm:0};
+const SIDE_J = {hip:['sh','hip','kn'], knee:['hip','kn','an'], elbow:['sh','el','wr'], arm:['el','sh','hip'], uarm:['sh','el']};
+const DEF_TOL = {body:10, hip:10, knee:10, elbow:10, arm:10, uarm:10, neck:15, torso:15};
+const DEF_W   = {body:.15, hip:.15, knee:.15, elbow:.1, arm:.1, uarm:0, neck:.1, torso:.25};
 
-const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-const sang = (a, b, d) => { const x1 = a.x-b.x, y1 = a.y-b.y, x2 = d.x-b.x, y2 = d.y-b.y;
-  return (Math.atan2(x1*y2 - y1*x2, x1*x2 + y1*y2) * 180 / Math.PI + 360) % 360; };
-const sseg = (a, b) => Math.atan2(b.x - a.x, b.y - a.y) * 180 / Math.PI;
-const wrap = d => ((d + 540) % 360) - 180;
-
-// Hướng mặt: dựa vào tai so với hông; nếu người đứng thẳng thì dựa vào mũi chân so với gót
-const facing = P => { const d = P.ear.x - P.hip.x;
-  return Math.abs(d) > .3 * dist(P.sh, P.hip) ? Math.sign(d) : (Math.sign(P.to.x - P.he.x) || 1); };
-// Chuẩn hóa: lật ngang để người luôn quay mặt sang phải → mẫu dùng được cho cả hai hướng
-const canon = (P, f) => Object.fromEntries(Object.entries(P).map(([k, p]) => [k, {x: p.x * f, y: p.y}]));
-const angles = Q => Object.fromEntries(Object.entries(DEF).map(([k, m]) =>
-  [k, m.j ? sang(Q[m.j[0]], Q[m.j[1]], Q[m.j[2]]) : sseg(Q[m.s[0]], Q[m.s[1]])]));
-
-// Lấy điểm khớp (pixel) của bên nhìn rõ hơn
-function points(lm, W, H) {
-  const vis = s => KEYS.reduce((a, k) => a + (lm[IDX[s][k]].visibility ?? 1), 0);
-  const ix = IDX[vis('L') >= vis('R') ? 'L' : 'R'], P = {};
-  for (const k in ix) P[k] = {x: lm[ix[k]].x * W, y: lm[ix[k]].y * H};
-  P.minVis = Math.min(...KEYS.map(k => lm[ix[k]].visibility ?? 1));
-  return P;
+const withMid = P => ({...P, msh: mid(P.lsh, P.rsh), mhip: mid(P.lhip, P.rhip), mear: mid(P.lear, P.rear), man: mid(P.lan, P.ran)});
+const toPts = lm => withMid(Object.fromEntries(JK.map(n => [n, [lm[J[n]].x, lm[J[n]].y, lm[J[n]].z ?? 0]])));
+// Chuẩn hóa: gốc ở giữa hông, đơn vị = chiều dài thân (vai–hông)
+const norm = P => { const k = 1 / (len(sub(P.msh, P.mhip)) || 1);
+  return withMid(Object.fromEntries(JK.map(n => [n, mul(sub(P[n], P.mhip), k)]))); };
+// Hệ trục cơ thể: up = hông→vai, fwd = hướng ngực (kiểm tra bằng mũi luôn ở trước tai); h = chiều hệ tọa độ
+function frameOf(P) {
+  const up = unit(sub(P.msh, P.mhip)), f0 = unit(cross(unit(sub(P.lhip, P.rhip)), up));
+  const h = dot(f0, sub(P.nose, P.mear)) >= 0 ? 1 : -1;
+  return {up, fwd: mul(f0, h), h};
+}
+function feats(P) {
+  const {up, fwd} = frameOf(P), A = {};
+  for (const s of 'lr') {
+    const q = k => P[s + k];
+    A['hip.' + s]   = ang3(q('sh'), q('hip'), q('kn'));
+    A['knee.' + s]  = ang3(q('hip'), q('kn'), q('an'));
+    A['elbow.' + s] = ang3(q('sh'), q('el'), q('wr'));
+    A['arm.' + s]   = ang3(q('el'), q('sh'), q('hip'));
+    A['uarm.' + s]  = angV(sub(q('el'), q('sh')), DOWN);
+  }
+  // Vai–hông–gót có dấu: >180° = hông lệch về phía ngực (võng), <180° = hông lệch về phía lưng (nhô)
+  const L = sub(P.man, P.msh), off = sub(P.mhip, add(P.msh, mul(L, dot(sub(P.mhip, P.msh), L) / (dot(L, L) || 1))));
+  A.body = 180 + (dot(off, fwd) > 0 ? 1 : -1) * (180 - ang3(P.msh, P.mhip, P.man));
+  // Cổ có dấu: <180° = đầu cúi về phía ngực
+  const hd = sub(P.mear, P.msh);
+  A.neck = 180 - Math.atan2(dot(hd, fwd), dot(hd, up)) * DEG;
+  A.torso = angV(up, UP);
+  return A;
 }
 
-function evaluate(Q, T) {
-  const A = angles(Q), R = {}; let s = 0, ws = 0;
-  for (const k in DEF) {
-    const tol = T.tol[k] ?? DEF_TOL[k], w = T.w[k] ?? 0, d = wrap(A[k] - T.A[k]), ad = Math.abs(d);
-    R[k] = {val: A[k], tgt: T.A[k], tol, w, d, st: ad <= tol ? 'ok' : ad <= 2 * tol ? 'mid' : 'bad'};
-    if (w) { s += w * Math.max(0, Math.min(1, 1 - (ad - tol) / (2 * tol))); ws += w; }
+function evaluate(A, P2, T, TA) {
+  const R = {list: []}; let s = 0, ws = 0;
+  for (const b in DEF) {
+    const w = T.w[b] ?? 0; if (!w) continue;
+    const tol = T.tol[b] ?? DEF_TOL[b];
+    const ks = SIDE_J[b] ? [...'lr'].filter(sd => SIDE_J[b].every(j => P2[J[sd + j]].v >= .5)).map(sd => b + '.' + sd) : [b];
+    for (const k of ks) {
+      const d = A[k] - TA[k], ad = Math.abs(d), wk = w / ks.length;
+      R[k] = {b, val: A[k], tgt: TA[k], tol, d, w: wk, st: ad <= tol ? 'ok' : ad <= 2 * tol ? 'mid' : 'bad'};
+      R.list.push(k); s += wk * Math.max(0, Math.min(1, 1 - (ad - tol) / (2 * tol))); ws += wk;
+    }
   }
   R.score = ws ? s / ws * 100 : 0;
   return R;
 }
+const sideTxt = (k, spoken) => k.endsWith('.l') ? (spoken ? ', bên trái' : ' (trái)') : k.endsWith('.r') ? (spoken ? ', bên phải' : ' (phải)') : '';
+const label = k => DEF[R[k].b].n + sideTxt(k);
+const tipOf = (k, spoken) => { const m = R[k]; if (m.st === 'ok') return '✓';
+  return (m.d < 0 ? DEF[m.b].lo : DEF[m.b].hi) + sideTxt(k, spoken) + (spoken ? '' : ` (${Math.round(Math.abs(m.d))}°)`); };
 
-// Bóng mờ tư thế mẫu: hướng xương lấy từ mẫu, chiều dài xương lấy từ người tập, neo tại điểm chạm sàn
-function ghost(P, T, f) {
-  const G = {[T.anchor]: P[T.anchor]}, q = [T.anchor];
-  while (q.length) {
-    const u = q.shift();
-    for (const [a, b] of EDGES) {
-      const w = a === u ? b : b === u ? a : null;
-      if (!w || G[w]) continue;
-      const dx = (T.pose[w][0] - T.pose[u][0]) * f, dy = T.pose[w][1] - T.pose[u][1], L = Math.hypot(dx, dy) || 1, len = dist(P[u], P[w]);
-      G[w] = {x: G[u].x + dx / L * len, y: G[u].y + dy / L * len}; q.push(w);
-    }
-  }
+// ================= Mẫu =================
+const swapN = n => n === 'nose' ? n : (n[0] === 'l' ? 'r' : 'l') + n.slice(1);
+const reflZ = Q => withMid(Object.fromEntries(JK.map(n => [n, [Q[n][0], Q[n][1], -Q[n][2]]])));
+const mirrorLR = Q => withMid(Object.fromEntries(JK.map(n => [swapN(n), [-Q[n][0], Q[n][1], Q[n][2]]])));
+const anchorPt = (P, a) => a === 'nose' ? P.nose : mid(P['l' + a], P['r' + a]);
+const BASES = ['nose','ear','sh','el','wr','hip','kn','an'];
+
+// Đổi mẫu 2D cũ (v0.2, nhìn nghiêng) sang 3D
+const HW = {ear:.15, sh:.38, el:.42, wr:.4, hip:.3, kn:.25, an:.22};
+function from2D(p) {
+  const o = {}, ux = p.sh[0] - p.hip[0], uy = p.sh[1] - p.hip[1], ul = Math.hypot(ux, uy) || 1, cx = -uy / ul, cy = ux / ul;
+  for (const k in HW) for (const [s, sg] of [['l', 1], ['r', -1]]) o[s + k] = [sg * HW[k], p[k][1], -p[k][0]];
+  o.nose = [0, p.ear[1] + .2 * cy, -(p.ear[0] + .2 * cx)];
+  return o;
+}
+function prep(t) {
+  const pose3 = t.pose3 || from2D(t.pose);
+  const P = norm(withMid(pose3)), base = frameOf(P).h > 0 ? P : reflZ(P);
+  const vari = h => { const b = h > 0 ? base : reflZ(base); return [b, mirrorLR(b)].map(Q => ({Q, A: feats(Q)})); };
+  return {tol: {}, w: {}, met: 3.5, anchor: 'hip', ...t, pose3, V: {'1': vari(1), '-1': vari(-1)}};
+}
+// Tạo mẫu từ tọa độ 3D: chuẩn hóa vị trí, tỉ lệ và hướng xoay; điểm neo = khớp thấp nhất (chạm sàn)
+function makeTpl(w3, name, met) {
+  const Q = norm(toPts(w3)), lr = sub(Q.lhip, Q.rhip), th = Math.atan2(lr[2], lr[0]), cs = Math.cos(th), sn = Math.sin(th), pose3 = {};
+  for (const n of JK) { const p = Q[n]; pose3[n] = [p[0] * cs + p[2] * sn, p[1], -p[0] * sn + p[2] * cs].map(x => +x.toFixed(3)); }
+  const M = withMid(pose3), anchor = BASES.reduce((a, b) => anchorPt(M, b)[1] > anchorPt(M, a)[1] ? b : a);
+  return {name, met, anchor, pose3, tol: {...DEF_TOL}, w: {...DEF_W}};
+}
+// Xoay mẫu quanh trục đứng cho khớp nhất với người tập
+function yawFit(T, U) {
+  let A = 0, B = 0;
+  for (const n of JK) { const t = T[n], u = U[n]; A += u[0] * t[0] + u[2] * t[2]; B += u[0] * t[2] - u[2] * t[0]; }
+  const th = Math.atan2(B, A), cs = Math.cos(th), sn = Math.sin(th);
+  const R = withMid(Object.fromEntries(JK.map(n => { const t = T[n]; return [n, [t[0] * cs + t[2] * sn, t[1], -t[0] * sn + t[2] * cs]]; })));
+  let e = 0; for (const n of JK) e += len(sub(R[n], U[n])) ** 2;
+  return {R, e};
+}
+// Bóng mờ: hướng xương theo mẫu, chiều dài xương theo người tập, neo tại điểm chạm sàn
+function ghost3(R, U, anchor) {
+  const G = {mhip: U.mhip};
+  for (const [p, q] of TREE) G[q] = add(G[p], mul(unit(sub(R[q], R[p])), len(sub(U[q], U[p]))));
+  const d = sub(anchorPt(U, anchor), anchorPt(G, anchor));
+  for (const k in G) G[k] = add(G[k], d);
   return G;
 }
-
-// Tạo mẫu từ một tư thế: lưu tọa độ chuẩn hóa (gốc tại hông, đơn vị = chiều dài thân)
-function makeTpl(P, name, met) {
-  const Q = canon(P, facing(P)), h = Q.hip, s = dist(Q.sh, Q.hip) || 1, pose = {};
-  for (const k of KEYS) pose[k] = [+((Q[k].x - h.x) / s).toFixed(3), +((Q[k].y - h.y) / s).toFixed(3)];
-  const anchor = KEYS.reduce((a, k) => Q[k].y > Q[a].y ? k : a); // điểm thấp nhất = điểm chạm sàn
-  return {name, met, anchor, pose, tol: {...DEF_TOL}, w: {...DEF_W}};
+// Chiếu tọa độ 3D (mét) lên ảnh (pixel) bằng hồi quy tuyến tính từ các khớp nhìn rõ
+function projFit(U, P2) {
+  const ns = JK.filter(n => P2[J[n]].v >= .5), fit = (i, key) => {
+    const xs = ns.map(n => U[n][i]), ys = ns.map(n => P2[J[n]][key]), mx = xs.reduce((a, b) => a + b, 0) / xs.length, my = ys.reduce((a, b) => a + b, 0) / ys.length;
+    let sxy = 0, sxx = 0; xs.forEach((x, j) => { sxy += (x - mx) * (ys[j] - my); sxx += (x - mx) ** 2; });
+    const k = sxx ? sxy / sxx : 0; return x => my + k * (x - mx); };
+  if (ns.length < 4) return null;
+  const fx = fit(0, 'x'), fy = fit(1, 'y');
+  return p => ({x: fx(p[0]), y: fy(p[1])});
 }
 
 // ================= Thư viện mẫu =================
@@ -182,26 +260,26 @@ const BUILTIN = [
    pose:{ear:[0.05,-1.3], sh:[0,-1], el:[0.3,-0.3], wr:[0.9,-0.3], hip:[0,0], kn:[1.1,0], an:[1.1,1.1]},
    tol:{hip:10, knee:10, torso:10, neck:15}, w:{hip:.3, knee:.3, torso:.25, neck:.15}},
 ];
-let lib = [], T = null;
-let lmk, lmkImg, fs, sm = null, lastT = -1, lastNow = 0, lastUI = 0, good = 0, total = 0, R = null, msg = '';
-const prep = t => ({...t, A: angles(Object.fromEntries(KEYS.map(k => [k, {x: t.pose[k][0], y: t.pose[k][1]}])))});
-const saveLib = () => { try { localStorage.poseTpl = JSON.stringify(lib.filter(t => t.user).map(({A, ...t}) => t)); } catch {} };
+let lib = [], T = null, vi = 0;
+let lmk, lmkImg, fs, sm2 = null, sm3 = null, lastT = -1, lastNow = 0, lastUI = 0, good = 0, total = 0, R = null, msg = '';
+const clean = ({V, user, pose, ...t}) => t;
+const saveLib = () => store('poseTpl', JSON.stringify(lib.filter(t => t.user).map(clean)));
+const valid = t => t && (t.pose3 ? JK.every(n => t.pose3[n]) : t.pose && ['ear','sh','el','wr','hip','kn','an'].every(k => t.pose[k]));
 function addTpls(arr, user) {
-  for (const t of [].concat(arr)) if (t?.pose && KEYS.every(k => t.pose[k]) && !lib.some(x => x.name === t.name && !!x.user === !!user)) lib.push(prep({tol: {}, w: {}, met: 3.5, ...t, user}));
+  for (const t of [].concat(arr)) if (valid(t) && !lib.some(x => x.name === t.name && !!x.user === !!user)) lib.push({...prep(t), user});
   if (user) saveLib();
   fillSel();
 }
 function fillSel(sel) {
   $('tpl').innerHTML = lib.map((t, i) => `<option value="${i}">${t.user ? '★ ' : ''}${t.name}</option>`).join('');
-  $('tpl').value = sel ?? lib.indexOf(T) ?? 0;
-  if ($('tpl').value === '') $('tpl').value = 0;
+  $('tpl').value = sel ?? Math.max(0, lib.indexOf(T));
   pick();
 }
 function pick() { T = lib[+$('tpl').value]; reset(); }
 
 addTpls(BUILTIN, false);
-try { addTpls(JSON.parse(localStorage.poseTpl || '[]'), true); } catch {}
-// Thư viện dùng chung: đặt file templates.json cạnh file HTML (khi chạy qua http) sẽ được nạp tự động
+try { addTpls(JSON.parse(store('poseTpl') || '[]'), true); } catch {}
+// Thư viện dùng chung: templates.json đặt cạnh index.html (khi chạy qua http)
 fetch('templates.json').then(r => r.ok ? r.json() : []).then(a => addTpls(a, false)).catch(() => {});
 
 $('tpl').onchange = pick;
@@ -211,7 +289,7 @@ $('del').onclick = () => {
   lib.splice(lib.indexOf(T), 1); saveLib(); fillSel(0);
 };
 $('exp').onclick = () => {
-  const {A, user, ...t} = T, a = document.createElement('a');
+  const t = clean(T), a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(t, null, 1)], {type: 'application/json'}));
   a.download = t.name.replace(/[^\p{L}\p{N}]+/gu, '_') + '.json'; a.click();
 };
@@ -221,49 +299,137 @@ $('imp').onchange = async e => {
   e.target.value = '';
 };
 
+// ================= Giọng nói =================
+let voiceOn = store('voice') !== '0', lastSay = 0, lastTip = '';
+const voiceBtn = () => $('voice').textContent = voiceOn ? '🔊 Giọng nói: Bật' : '🔇 Giọng nói: Tắt';
+voiceBtn();
+$('voice').onclick = () => { voiceOn = !voiceOn; store('voice', voiceOn ? '1' : '0'); voiceBtn(); if (voiceOn) say('Đã bật giọng nói', true); else speechSynthesis?.cancel(); };
+function say(text, urgent) {
+  if (!voiceOn || !window.speechSynthesis) return;
+  if (urgent) speechSynthesis.cancel(); else if (speechSynthesis.speaking) return;
+  const u = new SpeechSynthesisUtterance(text), vv = speechSynthesis.getVoices().find(x => x.lang?.toLowerCase().startsWith('vi'));
+  u.lang = 'vi-VN'; if (vv) u.voice = vv; u.rate = 1.05;
+  speechSynthesis.speak(u);
+}
+function coach(text, now, isOk) {
+  const gap = text !== lastTip ? 4000 : isOk ? 15000 : 8000;
+  if (now - lastSay < gap) return;
+  lastSay = now; lastTip = text; say(text);
+}
+
+// ================= Điều khiển bằng tư thế tay =================
+const HOLD = 1200;
+let gCur = null, gT0 = 0, gLock = false, snapAt = 0, holdHTML = '', flashTxt = '', flashUntil = 0;
+const flash = (t, now) => { flashTxt = t; flashUntil = now + 1800; };
+function newSet() {
+  say((total > 1 ? `Hiệp vừa rồi giữ đúng ${Math.round(good)} trên ${Math.round(total)} giây. ` : '') + 'Bắt đầu hiệp mới', true);
+  good = total = 0;
+}
+function step(k) { const i = (lib.indexOf(T) + k + lib.length) % lib.length; fillSel(i); say('Mẫu ' + T.name, true); }
+function startSnap(now) { snapAt = now + 3000; say('Chụp mẫu sau 3 giây, vào tư thế', true); }
+const GESTS = [
+  {n:'🙌 Bắt đầu hiệp mới', ok: (U, up) => up.l && up.r, run: newSet},
+  {n:'🤸 Chụp mẫu', ok: U => [...'lr'].every(s => { const sh = U[s+'sh'], wr = U[s+'wr'], dv = sub(wr, sh);
+     return ang3(sh, U[s+'el'], wr) > 150 && Math.abs(dv[1]) < .3 * len(dv); }) && len(sub(U.lwr, U.rwr)) > 2.5 * len(sub(U.lsh, U.rsh)), run: startSnap},
+  {n:'👉 Mẫu tiếp theo', ok: (U, up, low) => up.r && low.l, run: () => step(1)},
+  {n:'👈 Mẫu trước', ok: (U, up, low) => up.l && low.r, run: () => step(-1)},
+];
+function gestures(U, F, now) {
+  holdHTML = '';
+  if (snapAt) return;
+  let hit = null;
+  if (angV(F.up, UP) < 40) { // chỉ nhận lệnh khi đứng thẳng
+    const up = {}, low = {};
+    for (const s of 'lr') { up[s] = U[s + 'wr'][1] < U.nose[1] - .05; low[s] = U[s + 'wr'][1] > U[s + 'sh'][1]; }
+    hit = GESTS.find(x => x.ok(U, up, low)) || null;
+  }
+  if (hit !== gCur) { gCur = hit; gT0 = now; }
+  if (!hit) { gLock = false; return; }
+  if (gLock) return;
+  const p = Math.min(1, (now - gT0) / HOLD);
+  holdHTML = `${hit.n}<span class="bar"><i style="width:${p * 100}%"></i></span>`;
+  if (p >= 1) { gLock = true; holdHTML = ''; flash('✓ ' + hit.n, now); hit.run(now); }
+}
+function snapTick(now) {
+  if (!snapAt) return '';
+  const left = snapAt - now;
+  if (left > 0) return `📸 ${Math.ceil(left / 1000)}`;
+  snapAt = 0;
+  const name = 'Mẫu ' + new Date().toLocaleTimeString('vi');
+  addTpls(makeTpl(sm3, name, +$('tm').value || 3.5), true); fillSel(lib.length - 1);
+  say('Đã lưu ' + name, true); flash('✓ Đã lưu ' + name, now);
+  return '';
+}
+function cmdUI(now, snapHTML) {
+  $('cmd').innerHTML = snapHTML || holdHTML || (now < flashUntil ? flashTxt : '');
+}
+
 // ================= Vẽ =================
 const COL = {ok: '#3c6', mid: '#fc3', bad: '#f55'};
-function drawSkel(ctx, P, R, width, alpha) {
-  ctx.globalAlpha = alpha; ctx.lineWidth = width; ctx.lineCap = 'round';
-  EDGES.forEach(([a, b], i) => {
-    const ms = R ? EDGE_M[i].map(k => R[k]).filter(m => m.w) : [];
+const line = (ctx, a, b) => { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); };
+const circle = (ctx, p, r, fill) => { ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); fill ? ctx.fill() : ctx.stroke(); };
+function drawUser(ctx, P2, Rm, wd) {
+  ctx.lineCap = 'round'; ctx.lineWidth = wd;
+  BONES.forEach(([a, b], i) => {
+    const ms = Rm ? BONE_M[i].map(k => Rm[k]).filter(Boolean) : [];
+    ctx.globalAlpha = Math.min(P2[a].v, P2[b].v) < .5 ? .35 : 1;
     ctx.strokeStyle = ms.some(m => m.st === 'bad') ? COL.bad : ms.some(m => m.st === 'mid') ? COL.mid : ms.length ? COL.ok : '#fff';
-    ctx.beginPath(); ctx.moveTo(P[a].x, P[a].y); ctx.lineTo(P[b].x, P[b].y); ctx.stroke();
+    line(ctx, P2[a], P2[b]);
   });
-  ctx.fillStyle = '#fff';
-  for (const k of KEYS) { ctx.beginPath(); ctx.arc(P[k].x, P[k].y, width * .7, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1; ctx.strokeStyle = ctx.fillStyle = '#fff';
+  const hs = Math.hypot(P2[11].x - P2[12].x, P2[11].y - P2[12].y);
+  circle(ctx, P2[0], Math.max(wd * 2.5, hs * .3, Math.hypot(P2[7].x - P2[8].x, P2[7].y - P2[8].y) * .7));
+  for (const i of [11,12,13,14,15,16,23,24,25,26,27,28]) { ctx.globalAlpha = P2[i].v < .5 ? .35 : 1; circle(ctx, P2[i], wd * .7, true); }
+  ctx.globalAlpha = 1;
+}
+function drawGhost(ctx, G2, wd) {
+  ctx.globalAlpha = .3; ctx.strokeStyle = '#fff'; ctx.lineWidth = wd; ctx.lineCap = 'round';
+  for (const [a, b] of GBONES) line(ctx, G2[a], G2[b]);
+  circle(ctx, G2.nose, Math.max(wd, Math.hypot(G2.lsh.x - G2.rsh.x, G2.lsh.y - G2.rsh.y) * .3));
   ctx.globalAlpha = 1;
 }
 
 // ================= Vòng lặp tập =================
-function reset() { sm = null; good = total = 0; R = null; $('tb').innerHTML = ''; $('score').textContent = '--'; }
+function reset() { sm2 = sm3 = null; vi = 0; good = total = 0; R = null; $('tb').innerHTML = ''; $('score').textContent = '--'; }
+const ema = (o, n) => o ? o.map((p, i) => ({x: p.x + .5 * (n[i].x - p.x), y: p.y + .5 * (n[i].y - p.y), z: p.z + .5 * ((n[i].z ?? 0) - p.z), visibility: n[i].visibility}))
+                        : n.map(p => ({x: p.x, y: p.y, z: p.z ?? 0, visibility: p.visibility}));
 
-function frame(lm, now) {
-  const W = c.width, H = c.height;
+function frame(r, now) {
+  const lm = r.landmarks[0], wl = r.worldLandmarks[0], W = c.width, H = c.height;
   g.clearRect(0, 0, W, H);
   const dt = Math.min(.2, (now - lastNow) / 1000); lastNow = now;
   R = null;
-  if (!lm) { sm = null; msg = 'Không thấy người trong khung hình'; return ui(now); }
+  const snapHTML = sm3 ? snapTick(now) : '';
+  if (!lm || !wl) { sm2 = sm3 = null; msg = 'Không thấy người trong khung hình'; holdHTML = ''; cmdUI(now, snapHTML); return ui(now); }
 
   // Làm mượt (EMA) để khung xương không rung
-  sm = sm ? sm.map((p, i) => ({x: p.x + .5 * (lm[i].x - p.x), y: p.y + .5 * (lm[i].y - p.y), visibility: lm[i].visibility}))
-          : lm.map(p => ({x: p.x, y: p.y, visibility: p.visibility}));
-  const P = points(sm, W, H);
-  if (P.minVis < .4) { msg = 'Chưa thấy đủ cơ thể – quay nghiêng, để lọt từ đầu tới chân'; drawSkel(g, P, null, 4, .6); return ui(now); }
+  sm2 = ema(sm2, lm); sm3 = ema(sm3, wl);
+  const P2 = sm2.map(p => ({x: p.x * W, y: p.y * H, v: p.visibility ?? 1}));
+  const U = toPts(sm3), Un = norm(U), F = frameOf(Un), wd = Math.max(3, W / 200);
+  gestures(U, F, now); cmdUI(now, snapHTML);
 
-  const f = facing(P);
-  R = evaluate(canon(P, f), T);
-  if (Math.abs(R.torso.d) > 35) { msg = `Vào tư thế "${T.name}"`; R = null; drawSkel(g, P, null, 4, .6); return ui(now); }
+  if (![...'lr'].some(s => ['sh','hip','kn','an'].every(k => P2[J[s + k]].v >= .5))) {
+    msg = 'Chưa thấy đủ cơ thể – lùi máy ra để thấy từ đầu tới chân'; drawUser(g, P2, null, wd); return ui(now);
+  }
+  // Chọn mẫu gốc hoặc mẫu đối xứng trái–phải, tùy cái nào khớp với người tập hơn
+  const vs = T.V[F.h], fits = vs.map(x => yawFit(x.Q, Un));
+  if (fits[1 - vi].e < fits[vi].e * .85) vi = 1 - vi;
+  const A = feats(Un), TA = vs[vi].A;
+  if (Math.abs(A.torso - TA.torso) > 35) { msg = `Vào tư thế "${T.name}"`; drawUser(g, P2, null, wd); return ui(now); }
 
-  drawSkel(g, ghost(P, T, f), null, 16, .3);
-  drawSkel(g, P, R, 6, 1);
-  const bad = Object.keys(DEF).filter(k => R[k].w && R[k].st === 'bad').sort((a, b) => R[b].w - R[a].w);
+  R = evaluate(A, P2, T, TA);
+  const proj = projFit(U, P2);
+  if (proj) { const G = ghost3(fits[vi].R, U, T.anchor), G2 = {};
+    for (const n of JK) G2[n] = proj(G[n]); drawGhost(g, G2, wd * 2.5); }
+  drawUser(g, P2, R, wd);
+
+  const bad = R.list.filter(k => R[k].st === 'bad').sort((a, b) => R[b].w - R[a].w);
   total += dt;
   if (R.score >= 75 && !bad.length) good += dt;
-  msg = bad.length ? tip(bad[0]) : 'Tốt lắm, giữ nguyên!';
+  msg = bad.length ? tipOf(bad[0]) : 'Tốt lắm, giữ nguyên!';
+  coach(bad.length ? tipOf(bad[0], true) : 'Tốt lắm, giữ nguyên', now, !bad.length);
   ui(now);
 }
-const tip = k => R[k].st === 'ok' ? '✓' : `${R[k].d < 0 ? DEF[k].lo : DEF[k].hi} (${Math.round(Math.abs(R[k].d))}°)`;
 
 function ui(now) {
   if (now - lastUI < 200) return; lastUI = now;
@@ -273,8 +439,8 @@ function ui(now) {
   $('kcal').textContent = (T.met * 3.5 * (+$('kg').value || 60) / 200 * good / 60).toFixed(1);
   if (!R) return;
   $('score').textContent = R.score.toFixed(0);
-  $('tb').innerHTML = Object.keys(DEF).filter(k => R[k].w).map(k => { const m = R[k];
-    return `<tr><td>${DEF[k].n}</td><td>${Math.round(m.tgt)}° ±${m.tol}</td><td class="${m.st}">${Math.round(m.val)}°</td><td class="${m.st}">${tip(k)}</td></tr>`;
+  $('tb').innerHTML = R.list.map(k => { const m = R[k];
+    return `<tr><td>${label(k)}</td><td>${Math.round(m.tgt)}° ±${m.tol}</td><td class="${m.st}">${Math.round(m.val)}°</td><td class="${m.st}">${tipOf(k)}</td></tr>`;
   }).join('');
 }
 
@@ -283,7 +449,7 @@ function loop() {
   if (!lmk || v.readyState < 2 || v.currentTime === lastT) return;
   lastT = v.currentTime;
   const now = performance.now();
-  lmk.detectForVideo(v, now, r => frame(r.landmarks[0], now));
+  lmk.detectForVideo(v, now, r => frame(r, now));
 }
 
 async function make(mode) {
@@ -299,14 +465,25 @@ async function init() {
   requestAnimationFrame(loop);
 }
 
+// Giữ màn hình luôn sáng khi tập xa điện thoại
+let wake = null;
+const keepAwake = async () => { try { wake = await navigator.wakeLock?.request('screen'); } catch {} };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && v.srcObject) keepAwake(); });
+
+let facing = 'user';
 v.onloadedmetadata = () => { c.width = v.videoWidth; c.height = v.videoHeight; v.play(); };
-$('cam').onclick = async () => {
+async function startCam() {
   try {
     await init();
-    v.srcObject = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'user', width: 1280}});
-    $('stage').classList.add('mirror'); reset();
+    if (v.srcObject) v.srcObject.getTracks().forEach(t => t.stop());
+    v.removeAttribute('src');
+    v.srcObject = await navigator.mediaDevices.getUserMedia({video: {facingMode: facing, width: 1280}});
+    $('stage').classList.toggle('mirror', facing === 'user'); reset(); keepAwake();
+    say('Sẵn sàng', true);
   } catch (e) { $('msg').textContent = 'Lỗi: ' + e.message; }
-};
+}
+$('cam').onclick = startCam;
+$('flip').onclick = () => { facing = facing === 'user' ? 'environment' : 'user'; if (v.srcObject) startCam(); };
 $('file').onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   await init();
@@ -319,16 +496,17 @@ $('file').onchange = async e => {
 const pv = $('pv'), pg = pv.getContext('2d');
 let pending = null;
 
-function preview(src, W, H, lm) {
+function preview(src, W, H, lm, wl) {
   pv.width = W; pv.height = H; pg.drawImage(src, 0, 0, W, H);
   $('mk').hidden = false; $('mk').scrollIntoView({behavior: 'smooth'});
-  if (!lm) { pending = null; $('pinfo').textContent = 'Không tìm thấy người trong ảnh. Hãy chụp nghiêng, thấy rõ từ đầu tới chân.'; return; }
-  const P = points(lm, W, H);
-  drawSkel(pg, P, null, Math.max(3, W / 160), 1);
-  pending = makeTpl(P, '', +$('tm').value || 3.5);
-  const A = prep(pending).A;
-  $('pinfo').innerHTML = (P.minVis < .5 ? '<p class="mid">⚠ Một số khớp bị che hoặc mờ – mẫu có thể chưa chính xác.</p>' : '') +
-    '<table>' + Object.keys(DEF).filter(k => pending.w[k]).map(k => `<tr><td>${DEF[k].n}</td><td>${Math.round(A[k])}°</td></tr>`).join('') + '</table>' +
+  if (!lm || !wl) { pending = null; $('pinfo').textContent = 'Không tìm thấy người trong ảnh. Hãy chụp thấy rõ từ đầu tới chân.'; return; }
+  const P2 = lm.map(p => ({x: p.x * W, y: p.y * H, v: p.visibility ?? 1}));
+  drawUser(pg, P2, null, Math.max(3, W / 160));
+  pending = makeTpl(wl, '', +$('tm').value || 3.5);
+  const A = prep(pending).V['1'][0].A, hidden = JK.filter(n => P2[J[n]].v < .5).length;
+  $('pinfo').innerHTML = (hidden > 3 ? '<p class="mid">⚠ Nhiều khớp bị che hoặc mờ – mẫu có thể chưa chính xác.</p>' : '') +
+    '<table>' + Object.keys(DEF).filter(b => pending.w[b]).map(b => `<tr><td>${DEF[b].n}</td><td>${
+      SIDE_J[b] ? `trái ${Math.round(A[b + '.l'])}° · phải ${Math.round(A[b + '.r'])}°` : Math.round(A[b]) + '°'}</td></tr>`).join('') + '</table>' +
     `<p>Điểm neo (chạm sàn): <b>${pending.anchor}</b>. Dung sai và trọng số có thể sửa trong file JSON sau khi xuất.</p>`;
   $('tn').value = ''; $('tn').focus();
 }
@@ -339,13 +517,14 @@ $('photo').onchange = async e => {
   try {
     lmkImg ??= await make('IMAGE');
     const img = new Image(); img.src = URL.createObjectURL(f); await img.decode();
-    preview(img, img.naturalWidth, img.naturalHeight, lmkImg.detect(img).landmarks[0]);
+    const r = lmkImg.detect(img);
+    preview(img, img.naturalWidth, img.naturalHeight, r.landmarks[0], r.worldLandmarks[0]);
     $('msg').textContent = 'Đặt tên rồi bấm Lưu mẫu.';
   } catch (err) { $('msg').textContent = 'Lỗi: ' + err.message; }
 };
 $('snap').onclick = () => {
-  if (!sm) return alert('Bật camera/video và đứng vào khung hình trước');
-  preview(v, v.videoWidth, v.videoHeight, sm.map(p => ({...p})));
+  if (!sm3) return alert('Bật camera/video và đứng vào khung hình trước');
+  preview(v, v.videoWidth, v.videoHeight, sm2.map(p => ({...p})), sm3.map(p => ({...p})));
 };
 $('save').onclick = () => {
   if (!pending) return;
