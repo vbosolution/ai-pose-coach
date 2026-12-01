@@ -136,7 +136,7 @@ Với khớp có hai bên, khi chỉ thấy rõ một bên thì app chỉ chấm
 - **≈ kcal:** ước tính theo công thức MET, **chỉ tính thời gian giữ đúng**:
   `kcal = MET × 3,5 × cân nặng (kg) / 200 × số phút giữ đúng`
   - Nhập **Cân nặng** cho đúng (mặc định 60 kg).
-  - MET là hệ số cường độ của từng mẫu (ví dụ Plank 2,8; Squat giữ 5,0; Wall sit 3,5), lấy theo bảng tra [Compendium of Physical Activities 2024](https://pacompendium.com/conditioning-exercise).
+  - MET là hệ số cường độ của từng mẫu (plank và tư thế thuyền 2,8 — mã 02024; squat, lunge, wall sit, cầu mông 3,0 — mã 02056; yoga 2,3 — mã 02150), lấy theo bảng tra [Compendium of Physical Activities 2024](https://pacompendium.com/conditioning-exercise).
   - Đây là **ước tính**, không phải số đo thật. Camera không đo được năng lượng tiêu hao hay mức hoạt động của cơ.
 
 ## 8. Điều khiển từ xa bằng tư thế tay
