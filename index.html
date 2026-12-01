@@ -97,7 +97,7 @@ import {FilesetResolver, PoseLandmarker} from 'https://cdn.jsdelivr.net/npm/@med
 const WASM  = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 
-const VERSION = '0.3.0';
+const VERSION = '0.3.1';
 const $ = id => document.getElementById(id);
 const store = (k, val) => { try { if (val === undefined) return localStorage[k]; localStorage[k] = val; } catch {} };
 $('ver').textContent = 'v' + VERSION;
@@ -136,7 +136,7 @@ const DEF = {
   knee:  {n:'Gối', lo:'Gối gập quá – duỗi bớt', hi:'Gập gối thêm'},
   elbow: {n:'Khuỷu tay', lo:'Khuỷu gập quá – duỗi tay ra', hi:'Gập khuỷu thêm'},
   arm:   {n:'Nách', lo:'Đưa tay ra xa thân', hi:'Khép tay về thân'},
-  uarm:  {n:'Cánh tay trên', lo:'Nâng cánh tay lên', hi:'Hạ cánh tay xuống'},
+  uarm:  {n:'Cánh tay trên', lo:'Nâng cánh tay lên thêm', hi:'Đưa cánh tay trên về phương thẳng đứng'},
   neck:  {n:'Cổ', lo:'Cúi đầu quá – ngẩng lên', hi:'Ngửa đầu quá – cúi nhẹ xuống'},
   torso: {n:'Độ nghiêng thân', lo:'Thân dựng quá – nghiêng thêm', hi:'Thân nghiêng quá – dựng lên'},
 };
@@ -394,30 +394,33 @@ function reset() { sm2 = sm3 = null; vi = 0; good = total = 0; R = null; $('tb')
 const ema = (o, n) => o ? o.map((p, i) => ({x: p.x + .5 * (n[i].x - p.x), y: p.y + .5 * (n[i].y - p.y), z: p.z + .5 * ((n[i].z ?? 0) - p.z), visibility: n[i].visibility}))
                         : n.map(p => ({x: p.x, y: p.y, z: p.z ?? 0, visibility: p.visibility}));
 
+const fullBody = P2 => [...'lr'].some(s => ['sh','hip','kn','an'].every(k => P2[J[s + k]].v >= .5));
+
 function frame(r, now) {
   const lm = r.landmarks[0], wl = r.worldLandmarks[0], W = c.width, H = c.height;
   g.clearRect(0, 0, W, H);
   const dt = Math.min(.2, (now - lastNow) / 1000); lastNow = now;
   R = null;
   const snapHTML = sm3 ? snapTick(now) : '';
-  if (!lm || !wl) { sm2 = sm3 = null; msg = 'Không thấy người trong khung hình'; holdHTML = ''; cmdUI(now, snapHTML); return ui(now); }
+  if (!lm || !wl) { sm2 = sm3 = null; R = null; msg = 'Không thấy người trong khung hình'; holdHTML = ''; cmdUI(now, snapHTML); return ui(now); }
 
   // Làm mượt (EMA) để khung xương không rung
   sm2 = ema(sm2, lm); sm3 = ema(sm3, wl);
   const P2 = sm2.map(p => ({x: p.x * W, y: p.y * H, v: p.visibility ?? 1}));
   const U = toPts(sm3), Un = norm(U), F = frameOf(Un), wd = Math.max(3, W / 200);
-  gestures(U, F, now); cmdUI(now, snapHTML);
+  const cmd = on => { if (on) gestures(U, F, now); else { holdHTML = ''; gCur = null; } cmdUI(now, snapHTML); };
 
-  if (![...'lr'].some(s => ['sh','hip','kn','an'].every(k => P2[J[s + k]].v >= .5))) {
-    msg = 'Chưa thấy đủ cơ thể – lùi máy ra để thấy từ đầu tới chân'; drawUser(g, P2, null, wd); return ui(now);
+  if (!fullBody(P2)) {
+    cmd(true); msg = 'Chưa thấy đủ cơ thể – lùi máy ra để thấy từ đầu tới chân'; drawUser(g, P2, null, wd); return ui(now);
   }
   // Chọn mẫu gốc hoặc mẫu đối xứng trái–phải, tùy cái nào khớp với người tập hơn
   const vs = T.V[F.h], fits = vs.map(x => yawFit(x.Q, Un));
   if (fits[1 - vi].e < fits[vi].e * .85) vi = 1 - vi;
   const A = feats(Un), TA = vs[vi].A;
-  if (Math.abs(A.torso - TA.torso) > 35) { msg = `Vào tư thế "${T.name}"`; drawUser(g, P2, null, wd); return ui(now); }
+  if (Math.abs(A.torso - TA.torso) > 35) { cmd(true); msg = `Vào tư thế "${T.name}"`; drawUser(g, P2, null, wd); return ui(now); }
 
   R = evaluate(A, P2, T, TA);
+  cmd(R.score < 60); // đang làm đúng mẫu thì không nhận lệnh tay (tránh nhầm với tư thế giơ tay của bài tập)
   const proj = projFit(U, P2);
   if (proj) { const G = ghost3(fits[vi].R, U, T.anchor), G2 = {};
     for (const n of JK) G2[n] = proj(G[n]); drawGhost(g, G2, wd * 2.5); }
@@ -437,7 +440,7 @@ function ui(now) {
   $('good').textContent = good.toFixed(0);
   $('total').textContent = total.toFixed(0);
   $('kcal').textContent = (T.met * 3.5 * (+$('kg').value || 60) / 200 * good / 60).toFixed(1);
-  if (!R) return;
+  if (!R) { $('score').textContent = '--'; $('tb').innerHTML = ''; return; }
   $('score').textContent = R.score.toFixed(0);
   $('tb').innerHTML = R.list.map(k => { const m = R[k];
     return `<tr><td>${label(k)}</td><td>${Math.round(m.tgt)}° ±${m.tol}</td><td class="${m.st}">${Math.round(m.val)}°</td><td class="${m.st}">${tipOf(k)}</td></tr>`;
@@ -502,6 +505,7 @@ function preview(src, W, H, lm, wl) {
   if (!lm || !wl) { pending = null; $('pinfo').textContent = 'Không tìm thấy người trong ảnh. Hãy chụp thấy rõ từ đầu tới chân.'; return; }
   const P2 = lm.map(p => ({x: p.x * W, y: p.y * H, v: p.visibility ?? 1}));
   drawUser(pg, P2, null, Math.max(3, W / 160));
+  if (!fullBody(P2)) { pending = null; $('pinfo').textContent = 'Ảnh chưa thấy đủ cơ thể (cần thấy rõ vai, hông, gối, cổ chân ít nhất một bên). Hãy chụp lại thấy từ đầu tới chân.'; return; }
   pending = makeTpl(wl, '', +$('tm').value || 3.5);
   const A = prep(pending).V['1'][0].A, hidden = JK.filter(n => P2[J[n]].v < .5).length;
   $('pinfo').innerHTML = (hidden > 3 ? '<p class="mid">⚠ Nhiều khớp bị che hoặc mờ – mẫu có thể chưa chính xác.</p>' : '') +

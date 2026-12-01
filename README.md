@@ -4,7 +4,7 @@ So sánh tư thế tập luyện của bạn với **tư thế mẫu** theo th�
 
 - **Dùng ngay:** https://vbosolution.github.io/ai-pose-coach/
 - Chạy hoàn toàn trên trình duyệt (MediaPipe Pose). Hình ảnh camera **không gửi lên máy chủ nào**.
-- Phiên bản hiện ở góc phải màn hình (ví dụ `v0.3.0`).
+- Phiên bản hiện ở góc phải màn hình (ví dụ `v0.3.1`).
 
 ---
 
@@ -136,6 +136,7 @@ Khi điện thoại đặt xa, bạn ra lệnh bằng cách **đứng thẳng** 
 Ghi chú:
 - "Trái/phải" là **tay trái/phải của bạn**, không phải bên trái/phải của màn hình.
 - Lệnh chỉ được nhận khi thân **đứng thẳng**. Khi đang plank hay nằm, giơ tay sẽ không kích hoạt lệnh.
+- Khi bạn đang **làm đúng mẫu** (điểm ≥ 60), lệnh tay tạm tắt. Vì vậy mẫu có động tác giơ tay qua đầu (ví dụ tư thế yoga) không bị hiểu nhầm thành lệnh.
 - Sau khi một lệnh chạy, bạn phải **hạ tay xuống** thì mới ra lệnh tiếp được, để tránh lặp lệnh.
 - App dùng tư thế cả cánh tay (cổ tay so với đầu và vai) chứ không dùng cử chỉ ngón tay, vì đứng xa 2–3 m thì bàn tay trong khung hình quá nhỏ để nhận dạng chính xác.
 
@@ -162,7 +163,7 @@ Dang tay chữ T và giữ 1 giây → app đếm ngược 3 giây → bạn và
 
 **Mẹo để có mẫu tốt:**
 - Ảnh hoặc khung hình thấy rõ từ đầu tới chân, người mẫu làm **chuẩn kỹ thuật**.
-- Nếu thấy cảnh báo "⚠ Nhiều khớp bị che hoặc mờ", nên chụp lại ở góc khác.
+- Nếu thấy cảnh báo "⚠ Nhiều khớp bị che hoặc mờ", nên chụp lại ở góc khác. Ảnh không thấy đủ vai, hông, gối và cổ chân của ít nhất một bên (ví dụ ảnh chân dung) sẽ không được dùng làm mẫu.
 - Mẫu lưu ở dạng 3D, nên một mẫu chụp nghiêng vẫn dùng được khi người tập quay chính diện, và ngược lại.
 - **Điểm neo** (chỗ bóng mờ bám vào người tập) được chọn tự động là **khớp thấp nhất**, thường là điểm chạm sàn.
 - Mẫu mới dùng **dung sai và trọng số mặc định**. Để chấm chuẩn hơn, hãy xuất JSON và chỉnh lại (mục 13).
@@ -243,7 +244,7 @@ Cách thêm mẫu vào thư viện chung:
 
 ## 16. Dành cho tester: báo lỗi
 Khi báo lỗi, vui lòng gửi kèm:
-1. **Số phiên bản** (góc phải màn hình, ví dụ `v0.3.0`).
+1. **Số phiên bản** (góc phải màn hình, ví dụ `v0.3.1`).
 2. **Thiết bị và trình duyệt** (ví dụ: iPhone 13 / Safari, Samsung A54 / Chrome).
 3. **Mẫu đang dùng**, **góc đặt máy** (nghiêng/chính diện), và mô tả bạn đã làm gì, app phản hồi thế nào.
 4. **Ảnh chụp màn hình hoặc quay màn hình** nếu có thể.
