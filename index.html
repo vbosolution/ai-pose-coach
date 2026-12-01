@@ -3,112 +3,250 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AI Pose Coach</title>
+<title>AI Pose Coach – Tập đúng tư thế với camera</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;800&display=swap" rel="stylesheet">
 <style>
-body{margin:0;font:14px system-ui,sans-serif;background:#111;color:#eee}
-#wrap{position:relative;max-width:960px;margin:auto}
-#stage{position:relative}
+:root{
+  --paper:#F4F6F8; --surface:#FFFFFF; --ink:#16202B; --muted:#5B6775; --line:#D8DEE4;
+  --brand:#3B4CCA; --brand-soft:#E6E9FA; --ok:#1F9D55; --mid:#E0A100; --bad:#D94141;
+  --r:10px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.55 'Be Vietnam Pro',system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+h1,h2,h3{line-height:1.25;margin:0}
+
+/* ---------- Thanh trên cùng ---------- */
+.top{display:flex;align-items:center;gap:12px;max-width:1200px;margin:auto;padding:14px 20px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:-.01em}
+.brand svg{width:30px;height:30px;color:var(--brand)}
+#ver{color:var(--muted);font-size:13px}
+.top .ghost{margin-left:auto}
+
+/* ---------- Bố cục ---------- */
+.app{max-width:1200px;margin:auto;padding:0 20px 24px;display:grid;gap:20px}
+@media (min-width:960px){.app{grid-template-columns:minmax(0,1.45fr) minmax(330px,1fr);align-items:start}.panel{position:sticky;top:12px}}
+
+/* ---------- Khung camera ---------- */
+#wrap{position:relative;background:#0F151C;border-radius:var(--r);overflow:hidden;aspect-ratio:4/3}
+#stage{position:absolute;inset:0}
 #stage.mirror{transform:scaleX(-1)}
-video,canvas{width:100%;display:block}
-#c{position:absolute;inset:0;height:100%}
-#cmd{position:absolute;left:0;right:0;top:8px;text-align:center;pointer-events:none;font-size:clamp(18px,4.5vw,36px);font-weight:700;text-shadow:0 2px 6px #000}
-#cmd .bar{display:block;margin:6px auto 0;width:40%;height:8px;background:#fff3;border-radius:4px;overflow:hidden}
-#cmd .bar i{display:block;height:100%;background:#3c6}
-.box{max-width:960px;margin:auto;padding:8px;box-sizing:border-box}
-.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}
-table{width:100%;border-collapse:collapse;margin-top:6px}
-td,th{padding:4px 6px;border-bottom:1px solid #333;text-align:left}
-.ok{color:#3c6}.mid{color:#fc3}.bad{color:#f55}
-#score{font-size:28px;font-weight:700}
-button,input,select{font:inherit}
-label.btn{border:1px solid #888;padding:1px 6px;border-radius:3px;cursor:pointer}
-label.btn input{display:none}
-#mk{border-top:2px solid #444}
-#pv{max-width:480px}
-#help{max-width:560px;background:#1b1b1b;color:#eee;border:1px solid #555;border-radius:8px;padding:12px 16px;line-height:1.45}
-#help::backdrop{background:#000a}
-#help h3{margin:.8em 0 .3em}
-#help a{color:#6af}
+video,#c{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#idle{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:24px;color:#E7ECF2}
+#idle svg{width:72px;height:96px;color:#8FA0FF;margin-bottom:12px}
+#idle .idle-title{font-size:clamp(18px,3.2vw,24px);font-weight:600;margin:0 0 6px}
+#idle p{margin:0;max-width:34ch;color:#B8C2CE}
+#wrap.live #idle{display:none}
+.hud{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;pointer-events:none}
+.hud>div{background:rgba(10,14,20,.62);color:#fff;border-radius:8px;padding:4px 12px;font-weight:600}
+.hud-score{font-size:clamp(26px,5vw,40px);font-weight:800!important;min-width:2.4em;text-align:center;font-variant-numeric:tabular-nums}
+.hud-time{font-size:clamp(14px,2.4vw,18px);align-self:flex-start}
+#wrap:not(.live) .hud{display:none}
+[data-st=ok]{color:var(--ok)!important}[data-st=mid]{color:var(--mid)!important}[data-st=bad]{color:var(--bad)!important}
+.hud [data-st=ok]{color:#5EE29A!important}.hud [data-st=mid]{color:#FFD15C!important}.hud [data-st=bad]{color:#FF8A8A!important}
+#msg{position:absolute;left:0;right:0;bottom:0;margin:0;padding:12px 16px;background:rgba(10,14,20,.72);color:#fff;font-size:clamp(17px,3.4vw,26px);font-weight:600;text-align:center;line-height:1.3}
+#msg:empty{display:none}
+#cmd{position:absolute;left:0;right:0;top:34%;text-align:center;pointer-events:none;color:#fff;font-size:clamp(22px,5vw,40px);font-weight:800;text-shadow:0 2px 8px rgba(0,0,0,.7)}
+#cmd .bar{display:block;margin:8px auto 0;width:40%;height:8px;background:rgba(255,255,255,.3);border-radius:4px;overflow:hidden}
+#cmd .bar i{display:block;height:100%;background:#5EE29A}
+
+/* ---------- Nút ---------- */
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button,.btn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:8px;background:var(--surface);cursor:pointer;font-weight:500}
+button:hover,.btn:hover{border-color:var(--brand)}
+.primary{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+.primary:hover{background:#3140B0}
+.btn input{display:none}
+#voice[aria-pressed=true]{background:var(--brand-soft);border-color:var(--brand);color:var(--brand)}
+.link{min-height:36px;padding:4px 8px;border:0;background:none;color:var(--brand);font-weight:500;text-decoration:underline;text-underline-offset:3px}
+.link:hover{color:#2A37A0}
+
+/* ---------- Bảng đo ---------- */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.field{display:block;font-weight:600;font-size:14px;color:var(--muted)}
+.field select{display:block;width:100%;margin-top:6px;min-height:46px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-size:17px;font-weight:600;color:var(--ink)}
+.scorebox{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center;margin:18px 0 14px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.score{display:block;font-size:56px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;color:var(--muted)}
+.score-label{display:block;font-size:13px;color:var(--muted);margin-top:4px}
+.hold-text{font-size:15px}
+.hold-text b{font-variant-numeric:tabular-nums}
+.holdbar{height:10px;background:#E8ECF0;border-radius:5px;overflow:hidden;margin:6px 0 10px}
+.holdbar i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
+.kcal{font-size:14px;color:var(--muted)}
+.kcal input{width:4.2em;min-height:34px;padding:2px 6px;border:1px solid var(--line);border-radius:6px;text-align:right}
+.metrics{display:grid;gap:14px}
+.metrics .empty{margin:0;color:var(--muted)}
+.m-head{display:flex;justify-content:space-between;gap:12px;font-weight:600}
+.m-tip{text-align:right;font-weight:600}
+.m.ok .m-tip{color:var(--ok)}.m.mid .m-tip{color:#9A6F00}.m.bad .m-tip{color:var(--bad)}
+.bar{position:relative;height:12px;margin:6px 0 4px;border-radius:6px;
+  background:linear-gradient(90deg,#F6D5D5 0 16.67%,#F7E8BE 16.67% 33.33%,#CDEBD9 33.33% 66.67%,#F7E8BE 66.67% 83.33%,#F6D5D5 83.33%)}
+.bar::after{content:'';position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:rgba(22,32,43,.25)}
+.bar b{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px rgba(22,32,43,.35);transition:left .2s}
+.m.ok .bar b{background:var(--ok)}.m.mid .bar b{background:var(--mid)}.m.bad .bar b{background:var(--bad)}
+.m-nums{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* ---------- Công cụ mẫu ---------- */
+.tools{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.tools h3{font-size:15px;margin-bottom:6px}
+.tools .row{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-bottom:10px}
+.tools .note{font-size:13px;color:var(--muted);margin:0}
+
+/* ---------- Hướng dẫn ---------- */
+.guide{max-width:1200px;margin:8px auto 0;padding:28px 20px 40px;border-top:1px solid var(--line)}
+.guide h2{font-size:24px;letter-spacing:-.01em;margin-bottom:14px}
+.guide h2+p{margin-top:-6px;color:var(--muted);max-width:70ch}
+.guide section+section{margin-top:36px}
+.steps{list-style:none;counter-reset:s;padding:0;margin:0;display:grid;gap:14px}
+@media (min-width:760px){.steps{grid-template-columns:repeat(2,1fr)}}
+.steps li{counter-increment:s;display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:start}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--brand);color:#fff;font-weight:800}
+.steps b{display:block;font-size:17px}
+.steps span{color:var(--muted)}
+.gestures{list-style:none;padding:0;margin:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+.gestures li{display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:center;padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+.gestures li.stop{border-color:var(--bad);box-shadow:inset 4px 0 0 var(--bad)}
+.gestures svg{width:52px;height:72px;color:var(--ink)}
+.gestures svg .arm{stroke:var(--brand)}
+.gestures li.stop svg .arm{stroke:var(--bad)}
+.gestures b{display:block}
+.gestures span{font-size:14px;color:var(--muted)}
+.rules{margin:14px 0 0;padding-left:20px;color:var(--muted);max-width:75ch}
+.guide p{max-width:70ch}
+.guide a{color:var(--brand)}
+
+/* ---------- Tạo mẫu ---------- */
+#mk{max-width:1200px;margin:0 auto 24px;padding:18px 20px;background:var(--surface);border:2px solid var(--brand);border-radius:var(--r)}
+#mk h2{font-size:20px;margin-bottom:10px}
+#pv{display:block;max-width:100%;max-height:420px;border-radius:8px;background:#0F151C}
+#mk .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+#mk input{min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:8px}
+#tn{flex:1 1 220px}
+#pinfo table{border-collapse:collapse;font-size:14px}
+#pinfo td{padding:4px 12px 4px 0;border-bottom:1px solid var(--line)}
+#pinfo .mid{color:#9A6F00;font-weight:600}
+footer{max-width:1200px;margin:auto;padding:0 20px 32px;color:var(--muted);font-size:13px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
-<div id="wrap">
-  <div id="stage"><video id="v" playsinline muted></video><canvas id="c"></canvas></div>
-  <div id="cmd"></div>
-</div>
-<div class="box">
-  <div class="row">
-    <button id="cam">Bật camera</button>
-    <button id="flip">🔄 Đổi camera</button>
-    <label class="btn">Mở video<input type="file" id="file" accept="video/*"></label>
-    <label>Cân nặng <input id="kg" type="number" value="60" style="width:4em"> kg</label>
-    <button id="voice"></button>
-    <button id="helpBtn">? Hướng dẫn</button>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 26a12 12 0 0 1 24 0"/><path d="M16 26 24 15"/><circle cx="16" cy="26" r="2" fill="currentColor"/></svg>
+    AI Pose Coach
   </div>
-  <div class="row">
-    Mẫu: <select id="tpl"></select>
-    <label class="btn">+ Từ ảnh<input type="file" id="photo" accept="image/*"></label>
-    <button id="snap">+ Từ khung hình</button>
-    <button id="exp">Xuất JSON</button>
-    <label class="btn">Nhập JSON<input type="file" id="imp" accept=".json,application/json"></label>
-    <button id="del">Xóa</button>
-    <button id="share">🔗 Chia sẻ link</button>
-    <button id="submit">📤 Gửi lên cộng đồng</button>
-  </div>
-  <small id="ver" style="float:right;opacity:.6"></small><p id="msg">Đặt điện thoại cách ~2 m, thấy trọn từ đầu tới chân.</p>
-  <div><span id="score">--</span>/100 · Giữ đúng <b id="good">0</b>s / <b id="total">0</b>s · ≈ <b id="kcal">0</b> kcal</div>
-  <table><thead><tr><th>Chỉ số</th><th>Mẫu</th><th>Bạn</th><th>Gợi ý</th></tr></thead><tbody id="tb"></tbody></table>
-</div>
+  <span id="ver"></span>
+  <button id="helpBtn" class="ghost">Cách dùng</button>
+</header>
 
-<div id="mk" class="box" hidden>
-  <b>Tạo mẫu mới</b>
+<main class="app">
+  <section aria-label="Camera">
+    <div id="wrap">
+      <div id="stage"><video id="v" playsinline muted></video><canvas id="c"></canvas></div>
+      <div id="idle">
+        <svg viewBox="0 0 40 56" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="20" cy="8" r="5"/><path d="M20 13v20M14 17h12M20 33l-5 20M20 33l5 20M14 17l-3 14M26 17l3 14"/></svg>
+        <p class="idle-title">Đặt điện thoại cách khoảng 2 m</p>
+        <p>Thấy trọn người từ đầu tới chân, rồi bấm Bật camera.</p>
+      </div>
+      <div class="hud"><div id="hudScore" class="hud-score">--</div><div class="hud-time"><span id="hudTime">0</span> giây đúng</div></div>
+      <div id="cmd"></div>
+      <p id="msg" aria-live="polite"></p>
+    </div>
+    <div class="controls">
+      <button id="cam" class="primary">Bật camera</button>
+      <button id="flip">Đổi camera trước/sau</button>
+      <label class="btn">Mở video quay sẵn<input type="file" id="file" accept="video/*"></label>
+      <button id="voice" aria-pressed="true"></button>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Kết quả đo">
+    <label class="field">Bài tập<select id="tpl"></select></label>
+    <div class="scorebox">
+      <div><span id="score" class="score">--</span><span class="score-label">điểm tư thế</span></div>
+      <div>
+        <div class="hold-text">Giữ đúng <b id="good">0</b> / <span id="total">0</span> giây</div>
+        <div class="holdbar"><i id="holdbar"></i></div>
+        <div class="kcal">Khoảng <b id="kcal">0</b> kcal, cân nặng <input id="kg" type="number" value="60" inputmode="decimal" aria-label="Cân nặng (kg)"> kg</div>
+      </div>
+    </div>
+    <div id="tb" class="metrics"></div>
+    <div class="tools">
+      <h3>Thêm mẫu bài tập</h3>
+      <div class="row">
+        <label class="btn">Từ ảnh chụp<input type="file" id="photo" accept="image/*"></label>
+        <button id="snap">Từ camera đang chạy</button>
+        <label class="btn">Nhập file JSON<input type="file" id="imp" accept=".json,application/json"></label>
+      </div>
+      <h3>Mẫu đang chọn</h3>
+      <div class="row">
+        <button id="share" class="link">Chia sẻ link</button>
+        <button id="submit" class="link">Gửi lên cộng đồng</button>
+        <button id="exp" class="link">Xuất file JSON</button>
+        <button id="del" class="link">Xóa</button>
+      </div>
+      <p class="note">Mẫu bạn tạo chỉ lưu trên trình duyệt này. Xuất file hoặc chia sẻ link để giữ lại.</p>
+    </div>
+  </section>
+</main>
+
+<section id="mk" hidden aria-label="Tạo mẫu mới">
+  <h2>Tạo mẫu mới</h2>
   <canvas id="pv"></canvas>
   <div class="row">
-    <input id="tn" placeholder="Tên mẫu">
-    MET <input id="tm" type="number" step="0.1" value="3.5" style="width:4em">
-    <button id="save">Lưu mẫu</button><button id="cancel">Hủy</button>
+    <input id="tn" placeholder="Tên bài tập, ví dụ: Squat sâu">
+    <label>MET <input id="tm" type="number" step="0.1" value="3.5" style="width:5em"></label>
+    <button id="save" class="primary">Lưu mẫu</button><button id="cancel">Hủy</button>
   </div>
   <div id="pinfo"></div>
-</div>
+</section>
 
-<dialog id="help">
-  <b>Hướng dẫn nhanh</b>
-  <h3>1. Đặt camera</h3>
-  Thấy trọn <b>từ đầu tới chân</b>, cách ~2 m, máy ngang hông, đủ sáng. Quay chính diện hay nghiêng đều được.
-  <h3>2. Bắt đầu</h3>
-  Bấm <b>Bật camera</b> (hoặc <b>Mở video</b>), chọn <b>Mẫu</b>, nhập <b>Cân nặng</b>, rồi vào tư thế.
-  <h3>3. Đọc kết quả</h3>
-  <b>Bóng mờ trắng</b> = tư thế mẫu theo dáng người bạn. Khung xương: 🟢 đạt · 🟡 lệch vừa · 🔴 lệch nhiều · mờ = khớp bị che.<br>
-  Bảng chỉ số chấm cả hai bên (trái/phải) nếu thấy rõ. <b>Giữ đúng</b> chỉ tính giây có điểm ≥ 75 và không có chỉ số đỏ.
-  <h3>4. Điều khiển từ xa (giữ ~1 giây, đứng thẳng)</h3>
-  🙌 <b>Hai tay giơ cao quá đầu</b>: bắt đầu hiệp mới (đọc kết quả hiệp trước)<br>
-  👉 <b>Chỉ tay phải giơ cao</b>: mẫu tiếp theo · 👈 <b>Chỉ tay trái giơ cao</b>: mẫu trước<br>
-  🤸 <b>Dang ngang hai tay (chữ T)</b>: đếm 3 giây rồi chụp tư thế làm mẫu mới<br>
-  ❌ <b>Chéo hai tay chữ X trước ngực</b> (giữ 2 giây): tắt camera, đọc kết quả<br>
-  Tay phải đứng yên khi giữ lệnh. Tư thế giống một bài tập trong thư viện sẽ không bị coi là lệnh.<br>
-  🔊 Bật <b>Giọng nói</b> để nghe gợi ý sửa khi đứng xa màn hình.
-  <h3>5. Tạo và quản lý mẫu</h3>
-  <b>+ Từ ảnh</b> / <b>+ Từ khung hình</b> → đặt tên → <b>Lưu mẫu</b>. Mẫu tự tạo có ★, chỉ lưu trên trình duyệt này.<br>
-  <b>Xuất JSON</b> để sao lưu · <b>Nhập JSON</b> để nạp · <b>Xóa</b> chỉ xóa mẫu ★.<br>
-  <b>🔗 Chia sẻ link</b>: gửi mẫu qua Zalo/Messenger, người nhận mở link là có mẫu.<br>
-  <b>📤 Gửi lên cộng đồng</b>: đề xuất mẫu ★ vào thư viện 🌐 Cộng đồng (cần tài khoản GitHub, được duyệt trước khi đăng).
-  <h3>Báo lỗi</h3>
-  Ghi kèm số phiên bản (góc phải), thiết bị và trình duyệt.
-  <p><a href="https://github.com/vbosolution/ai-pose-coach#readme" target="_blank" rel="noopener">Xem hướng dẫn đầy đủ ↗</a></p>
-  <form method="dialog" style="text-align:right"><button>Đóng</button></form>
-</dialog>
+<div id="guide" class="guide">
+  <section>
+    <h2>Cách dùng</h2>
+    <ol class="steps">
+      <li><div><b>Đặt điện thoại</b><span>Cách khoảng 2 m, ngang hông, thấy trọn người từ đầu tới chân. Quay nghiêng cho plank, squat; quay chính diện cho bài dang tay.</span></div></li>
+      <li><div><b>Bật camera, chọn bài tập</b><span>Bấm Bật camera rồi chọn bài trong ô Bài tập. Nhập cân nặng để ước tính calo.</span></div></li>
+      <li><div><b>Vào tư thế, khớp với bóng mờ</b><span>Bóng trắng mờ là tư thế mẫu theo đúng vóc dáng của bạn. Chỉnh đến khi khung xương chuyển xanh.</span></div></li>
+      <li><div><b>Đọc thanh đo, nghe gợi ý</b><span>Chấm tròn nằm trong vùng xanh là đạt. Bật Giọng nói để nghe lỗi cần sửa khi đứng xa màn hình.</span></div></li>
+    </ol>
+  </section>
+  <section>
+    <h2>Ra lệnh bằng tay khi đứng xa</h2>
+    <p>Đứng thẳng, hai chân khép, giữ yên tư thế tay đến khi thanh tiến trình chạy đầy. Trái, phải là tay của bạn.</p>
+    <ul class="gestures">
+      <li><svg viewBox="0 0 40 56" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="20" cy="8" r="5"/><path d="M20 13v20M14 17h12M20 33l-5 20M20 33l5 20"/><path class="arm" d="M14 17 9 3M26 17l5-14"/></svg><div><b>Hai tay giơ cao</b><span>Bắt đầu hiệp mới, đọc kết quả hiệp trước</span></div></li>
+      <li><svg viewBox="0 0 40 56" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="20" cy="8" r="5"/><path d="M20 13v20M14 17h12M20 33l-5 20M20 33l5 20M26 17l3 14"/><path class="arm" d="M14 17 9 3"/></svg><div><b>Chỉ tay phải giơ cao</b><span>Chuyển sang bài tiếp theo</span></div></li>
+      <li><svg viewBox="0 0 40 56" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="20" cy="8" r="5"/><path d="M20 13v20M14 17h12M20 33l-5 20M20 33l5 20M14 17l-3 14"/><path class="arm" d="m26 17 5-14"/></svg><div><b>Chỉ tay trái giơ cao</b><span>Quay lại bài trước</span></div></li>
+      <li><svg viewBox="0 0 40 56" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="20" cy="8" r="5"/><path d="M20 13v20M14 17h12M20 33l-5 20M20 33l5 20"/><path class="arm" d="M14 17H2M26 17h12"/></svg><div><b>Dang tay chữ T</b><span>Đếm 3 giây, rồi lưu tư thế của bạn thành mẫu mới</span></div></li>
+      <li class="stop"><svg viewBox="0 0 40 56" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="20" cy="8" r="5"/><path d="M20 13v20M14 17h12M20 33l-5 20M20 33l5 20"/><path class="arm" d="m14 17 11 11M26 17 15 28"/></svg><div><b>Chéo tay chữ X trước ngực, giữ 2 giây</b><span>Tắt camera và đọc kết quả buổi tập</span></div></li>
+    </ul>
+    <ul class="rules">
+      <li>Lệnh không chạy khi bạn đang tập: gối co, chân dang rộng, nằm hoặc chống tay đều không tính là lệnh.</li>
+      <li>Sau mỗi lệnh, hạ tay xuống rồi mới ra lệnh tiếp.</li>
+    </ul>
+  </section>
+  <section>
+    <h2>Mẫu bài tập</h2>
+    <p>Có sẵn 11 bài cơ bản. Huấn luyện viên hoặc bạn có thể thêm bài mới từ một tấm ảnh chụp toàn thân, từ camera đang chạy, hoặc bằng lệnh tay chữ T. Gửi mẫu cho người khác bằng nút Chia sẻ link; mẫu hay có thể gửi lên thư viện cộng đồng để được duyệt.</p>
+    <p>Hình ảnh camera được xử lý ngay trên máy, không gửi đi đâu. <a href="https://github.com/vbosolution/ai-pose-coach#readme" target="_blank" rel="noopener">Đọc hướng dẫn đầy đủ</a></p>
+  </section>
+</div>
+<footer>AI Pose Coach là công cụ hỗ trợ tập luyện, không thay thế huấn luyện viên hay chuyên gia y tế. Thấy đau thì dừng tập.</footer>
 
 <script type="module">
 import {FilesetResolver, PoseLandmarker} from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/vision_bundle.mjs';
 const WASM  = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 
-const VERSION = '0.4.1';
+const VERSION = '0.5.0';
 const $ = id => document.getElementById(id);
 const store = (k, val) => { try { if (val === undefined) return localStorage[k]; localStorage[k] = val; } catch {} };
 $('ver').textContent = 'v' + VERSION;
-$('helpBtn').onclick = () => $('help').showModal();
-if (!store('seenHelp')) { store('seenHelp', 1); $('help').showModal(); }
+$('helpBtn').onclick = () => $('guide').scrollIntoView({behavior: 'smooth'});
 const v = $('v'), c = $('c'), g = c.getContext('2d');
 
 // ================= Vector 3D =================
@@ -392,7 +530,7 @@ $('submit').onclick = () => {
 
 // ================= Giọng nói =================
 let voiceOn = store('voice') !== '0', lastSay = 0, lastTip = '';
-const voiceBtn = () => $('voice').textContent = voiceOn ? '🔊 Giọng nói: Bật' : '🔇 Giọng nói: Tắt';
+const voiceBtn = () => { $('voice').textContent = voiceOn ? '🔊 Giọng nói: bật' : '🔇 Giọng nói: tắt'; $('voice').setAttribute('aria-pressed', voiceOn); };
 voiceBtn();
 $('voice').onclick = () => { voiceOn = !voiceOn; store('voice', voiceOn ? '1' : '0'); voiceBtn(); if (voiceOn) say('Đã bật giọng nói', true); else speechSynthesis?.cancel(); };
 function say(text, urgent) {
@@ -423,7 +561,7 @@ function stopCam() {
   if (v.srcObject) { v.srcObject.getTracks().forEach(t => t.stop()); v.srcObject = null; }
   else { v.pause(); v.removeAttribute('src'); v.load(); }
   try { wake?.release(); } catch {} wake = null;
-  setTimeout(() => { g.clearRect(0, 0, c.width, c.height); reset(); $('cmd').innerHTML = ''; $('msg').textContent = 'Đã tắt camera. Bấm Bật camera để tập tiếp.'; }, 60);
+  setTimeout(() => { g.clearRect(0, 0, c.width, c.height); reset(); $('cmd').innerHTML = ''; $('wrap').classList.remove('live'); msg = ''; $('msg').textContent = ''; }, 60);
 }
 const GESTS = [
   {n:'❌ Tắt camera', hold: 2000, ok: (U, up, low, lr) => { const x = q => dot(sub(q, U.msh), lr);
@@ -501,7 +639,7 @@ function drawGhost(ctx, G2, wd) {
 }
 
 // ================= Vòng lặp tập =================
-function reset() { sm2 = sm3 = null; vi = 0; good = total = 0; R = null; $('tb').innerHTML = ''; $('score').textContent = '--'; }
+function reset() { sm2 = sm3 = null; vi = 0; good = total = 0; R = null; lastUI = -1e9; if (T) ui(performance.now()); }
 const ema = (o, n) => o ? o.map((p, i) => ({x: p.x + .5 * (n[i].x - p.x), y: p.y + .5 * (n[i].y - p.y), z: p.z + .5 * ((n[i].z ?? 0) - p.z), visibility: n[i].visibility}))
                         : n.map(p => ({x: p.x, y: p.y, z: p.z ?? 0, visibility: p.visibility}));
 
@@ -548,13 +686,18 @@ function frame(r, now) {
 function ui(now) {
   if (now - lastUI < 200) return; lastUI = now;
   $('msg').textContent = msg;
-  $('good').textContent = good.toFixed(0);
+  $('good').textContent = $('hudTime').textContent = good.toFixed(0);
   $('total').textContent = total.toFixed(0);
-  $('kcal').textContent = (T.met * 3.5 * (+$('kg').value || 60) / 200 * good / 60).toFixed(1);
-  if (!R) { $('score').textContent = '--'; $('tb').innerHTML = ''; return; }
-  $('score').textContent = R.score.toFixed(0);
-  $('tb').innerHTML = R.list.map(k => { const m = R[k];
-    return `<tr><td>${label(k)}</td><td>${Math.round(m.tgt)}° ±${m.tol}</td><td class="${m.st}">${Math.round(m.val)}°</td><td class="${m.st}">${tipOf(k)}</td></tr>`;
+  $('holdbar').style.width = (total ? Math.min(100, good / total * 100) : 0) + '%';
+  $('kcal').textContent = (T.met * 3.5 * (+$('kg').value || 60) / 200 * good / 60).toFixed(1).replace('.', ',');
+  const sc = R ? Math.round(R.score) : null, st = sc == null ? '' : sc >= 75 ? 'ok' : sc >= 50 ? 'mid' : 'bad';
+  for (const id of ['score', 'hudScore']) { $(id).textContent = sc ?? '--'; $(id).dataset.st = st; }
+  if (!R) { $('tb').innerHTML = '<p class="empty">Vào tư thế để xem từng chỉ số. Chấm tròn nằm trong vùng xanh là đạt.</p>'; return; }
+  // Thanh độ lệch: giữa = góc mẫu; vùng xanh = ± dung sai, vàng = ± 2 lần, đỏ = xa hơn (thang ± 3 lần dung sai)
+  $('tb').innerHTML = R.list.map(k => { const m = R[k], pos = 50 + Math.max(-1, Math.min(1, m.d / (3 * m.tol))) * 50, d = Math.round(m.d);
+    return `<div class="m ${m.st}"><div class="m-head"><span>${label(k)}</span><span class="m-tip">${m.st === 'ok' ? 'Đạt' : esc(tipOf(k))}</span></div>` +
+      `<div class="bar"><b style="left:${pos.toFixed(1)}%"></b></div>` +
+      `<div class="m-nums">Mẫu ${Math.round(m.tgt)}° ±${m.tol}°, bạn ${Math.round(m.val)}° (lệch ${d > 0 ? '+' : ''}${d}°)</div></div>`;
   }).join('');
 }
 
@@ -585,7 +728,7 @@ const keepAwake = async () => { try { wake = await navigator.wakeLock?.request('
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && v.srcObject) keepAwake(); });
 
 let facing = 'user';
-v.onloadedmetadata = () => { c.width = v.videoWidth; c.height = v.videoHeight; v.play(); };
+v.onloadedmetadata = () => { c.width = v.videoWidth; c.height = v.videoHeight; $('wrap').style.aspectRatio = `${v.videoWidth} / ${v.videoHeight}`; $('wrap').classList.add('live'); v.play(); };
 async function startCam() {
   try {
     await init();
