@@ -21,6 +21,10 @@ label.btn{border:1px solid #888;padding:1px 6px;border-radius:3px;cursor:pointer
 label.btn input{display:none}
 #mk{border-top:2px solid #444}
 #pv{max-width:480px}
+#help{max-width:560px;background:#1b1b1b;color:#eee;border:1px solid #555;border-radius:8px;padding:12px 16px;line-height:1.45}
+#help::backdrop{background:#000a}
+#help h3{margin:.8em 0 .3em}
+#help a{color:#6af}
 </style>
 </head>
 <body>
@@ -30,6 +34,7 @@ label.btn input{display:none}
     <button id="cam">Bật camera</button>
     <label class="btn">Mở video<input type="file" id="file" accept="video/*"></label>
     <label>Cân nặng <input id="kg" type="number" value="60" style="width:4em"> kg</label>
+    <button id="helpBtn">? Hướng dẫn</button>
   </div>
   <div class="row">
     Mẫu: <select id="tpl"></select>
@@ -55,14 +60,37 @@ label.btn input{display:none}
   <div id="pinfo"></div>
 </div>
 
+<dialog id="help">
+  <b>Hướng dẫn nhanh</b>
+  <h3>1. Đặt camera</h3>
+  Quay <b>nghiêng 90°</b>, máy ngang hông, cách ~2 m, thấy trọn từ đầu tới chân, đủ sáng.
+  <h3>2. Bắt đầu</h3>
+  Bấm <b>Bật camera</b> (hoặc <b>Mở video</b> quay sẵn), chọn <b>Mẫu</b>, nhập <b>Cân nặng</b>, rồi vào tư thế.
+  <h3>3. Đọc kết quả</h3>
+  <b>Bóng mờ trắng</b> = tư thế mẫu theo dáng người bạn. Khung xương: 🟢 đạt · 🟡 lệch vừa · 🔴 lệch nhiều.<br>
+  Bảng chỉ số: góc mẫu ± dung sai, góc của bạn, gợi ý sửa kèm số độ lệch.<br>
+  <b>Giữ đúng</b> chỉ tính giây có điểm ≥ 75 và không có chỉ số đỏ. <b>kcal</b> là ước tính theo MET.
+  <h3>4. Tạo mẫu</h3>
+  <b>+ Từ ảnh</b>: chọn ảnh chụp nghiêng toàn thân. <b>+ Từ khung hình</b>: lấy tư thế đang thấy trên camera.<br>
+  Đặt tên, rồi bấm <b>Lưu mẫu</b>. Mẫu tự tạo có dấu ★ và chỉ lưu trên trình duyệt này.
+  <h3>5. Quản lý mẫu</h3>
+  <b>Xuất JSON</b> để sao lưu hoặc chia sẻ · <b>Nhập JSON</b> để nạp mẫu · <b>Xóa</b> chỉ xóa được mẫu ★.
+  <h3>Báo lỗi</h3>
+  Ghi kèm số phiên bản (góc phải), thiết bị và trình duyệt.
+  <p><a href="https://github.com/vbosolution/ai-pose-coach#readme" target="_blank" rel="noopener">Xem hướng dẫn đầy đủ ↗</a></p>
+  <form method="dialog" style="text-align:right"><button>Đóng</button></form>
+</dialog>
+
 <script type="module">
 import {FilesetResolver, PoseLandmarker} from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/vision_bundle.mjs';
 const WASM  = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 
-const VERSION = '0.2.0';
+const VERSION = '0.2.1';
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + VERSION;
+$('helpBtn').onclick = () => $('help').showModal();
+try { if (!localStorage.seenHelp) { localStorage.seenHelp = 1; $('help').showModal(); } } catch {}
 const v = $('v'), c = $('c'), g = c.getContext('2d');
 
 // ================= Khung xương & chỉ số =================
